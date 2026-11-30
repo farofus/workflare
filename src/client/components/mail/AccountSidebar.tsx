@@ -4,6 +4,7 @@ import {
   Command,
   FileText,
   Flame,
+  Globe,
   Inbox,
   Layers,
   Mail,
@@ -24,8 +25,10 @@ import {
 import {Badge} from '@/client/components/ui/Badge'
 import {Button} from '@/client/components/ui/Button'
 import {Popover, PopoverContent, PopoverTrigger} from '@/client/components/ui/Popover'
+import {formatLocalizedFolderName, LOCALE_OPTIONS, useI18n} from '@/client/i18n'
 import {cn} from '@/client/lib/cn'
 import {initialsForAddress} from '@/client/lib/threads'
+import type {SupportedLocale} from '@/shared/config'
 import type {FolderSummary, SessionInfo} from '@/shared/types'
 
 export type ActiveModule = 'mail' | 'contacts' | 'calendar'
@@ -52,6 +55,8 @@ interface AccountSidebarProps {
   wsConnectedCount: number
   theme: 'dark' | 'light'
   onToggleTheme: () => void
+  locale: SupportedLocale
+  onChangeLocale: (locale: SupportedLocale) => void
   onSwitchDevUser: (email: string) => void
 }
 
@@ -93,20 +98,23 @@ export function AccountSidebar({
   wsConnectedCount,
   theme,
   onToggleTheme,
+  locale,
+  onChangeLocale,
   onSwitchDevUser,
 }: AccountSidebarProps) {
+  const {t} = useI18n()
   const sharedAccounts = session.accounts.filter(a => a.isShared)
   const userInitials = initialsForAddress({address: session.userEmail})
 
   return (
     <div className="flex h-full shrink-0 select-none">
       {/* Far-left Spark Icon & Account Rail */}
-      <nav aria-label="Workspace navigation" className="border-sidebar-border bg-rail flex h-full w-14 flex-col items-center justify-between border-r py-3">
+      <nav aria-label={t.nav.workspaceNavAria} className="border-sidebar-border bg-rail flex h-full w-14 flex-col items-center justify-between border-r py-3">
         <div className="flex flex-col items-center gap-3">
           <button
             type="button"
             onClick={onToggleSidebar}
-            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={sidebarCollapsed ? t.nav.expandSidebar : t.nav.collapseSidebar}
             className="bg-primary text-primary-foreground focus-visible:ring-ring flex size-9 cursor-pointer items-center justify-center rounded-xl shadow-sm transition-transform hover:scale-[1.03] focus-visible:ring-2 focus-visible:outline-none">
             <Flame className="size-4" />
           </button>
@@ -117,9 +125,9 @@ export function AccountSidebar({
           <div className="flex flex-col items-center gap-1">
             {(
               [
-                {id: 'mail', label: 'Mail', Icon: Mail},
-                {id: 'contacts', label: 'Contacts', Icon: Users},
-                {id: 'calendar', label: 'Calendar', Icon: Calendar},
+                {id: 'mail', label: t.nav.mail, Icon: Mail},
+                {id: 'contacts', label: t.nav.contacts, Icon: Users},
+                {id: 'calendar', label: t.nav.calendar, Icon: Calendar},
               ] as const
             ).map(({id, label, Icon}) => {
               const active = activeModule === id
@@ -148,8 +156,8 @@ export function AccountSidebar({
             {session.accounts.length > 1 && (
               <button
                 type="button"
-                title="Unified Inbox (All Accounts)"
-                aria-label="Unified Inbox"
+                title={t.nav.unifiedInboxTitle}
+                aria-label={t.nav.unifiedInbox}
                 onClick={() => onSelectAccount('all')}
                 className={cn(
                   'flex size-8 cursor-pointer items-center justify-center rounded-full border text-xs font-semibold transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
@@ -181,7 +189,7 @@ export function AccountSidebar({
                   )}>
                   {initials}
                   {acc.isShared && (
-                    <span title="Shared mailbox" className="border-rail absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border bg-sky-500" />
+                    <span title={t.nav.sharedMailbox} className="border-rail absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border bg-sky-500" />
                   )}
                 </button>
               )
@@ -193,17 +201,43 @@ export function AccountSidebar({
         <div className="flex flex-col items-center gap-1.5">
           <button
             type="button"
-            title="Command Center (⌘K)"
-            aria-label="Open Command Center"
+            title={t.nav.commandCenterShortcut}
+            aria-label={t.nav.openCommandCenter}
             onClick={onOpenCommandPalette}
             className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex size-8 cursor-pointer items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:outline-none">
             <Command className="size-4" />
           </button>
 
+          <Popover>
+            <PopoverTrigger
+              title={`${t.auth.language}: ${locale.toUpperCase()}`}
+              aria-label={t.auth.language}
+              className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex size-8 cursor-pointer items-center justify-center rounded-lg font-mono text-[10px] font-semibold uppercase transition-colors focus-visible:ring-2 focus-visible:outline-none">
+              {locale}
+            </PopoverTrigger>
+            <PopoverContent sideOffset={10} className="w-40 p-1.5">
+              <div className="space-y-0.5">
+                {LOCALE_OPTIONS.map(opt => (
+                  <button
+                    key={opt.code}
+                    type="button"
+                    onClick={() => onChangeLocale(opt.code)}
+                    className={cn(
+                      'flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-xs transition-colors hover:bg-accent',
+                      locale === opt.code && 'bg-primary/10 font-semibold text-primary',
+                    )}>
+                    <span>{opt.label}</span>
+                    <span className="font-mono text-[10px] uppercase opacity-75">{opt.short}</span>
+                  </button>
+                ))}
+              </div>
+            </PopoverContent>
+          </Popover>
+
           <button
             type="button"
-            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            aria-label="Toggle color theme"
+            title={theme === 'dark' ? t.nav.switchToLight : t.nav.switchToDark}
+            aria-label={t.nav.toggleThemeAria}
             onClick={onToggleTheme}
             className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex size-8 cursor-pointer items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:outline-none">
             {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
@@ -211,7 +245,7 @@ export function AccountSidebar({
 
           <Popover>
             <PopoverTrigger
-              title={`${session.userEmail} (${wsConnectedCount} live)`}
+              title={`${session.userEmail} (${t.auth.liveCount(wsConnectedCount)})`}
               className="border-border bg-card text-foreground hover:bg-accent focus-visible:ring-ring relative mt-1 flex size-8 cursor-pointer items-center justify-center rounded-full border text-[11px] font-semibold focus-visible:ring-2 focus-visible:outline-none">
               {userInitials}
               <span
@@ -222,21 +256,42 @@ export function AccountSidebar({
               />
             </PopoverTrigger>
             <PopoverContent sideOffset={10} className="w-64 p-2.5">
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <div className="border-border flex items-center justify-between gap-2 border-b pb-2">
                   <div className="min-w-0">
                     <div className="truncate text-xs font-semibold">{session.userEmail}</div>
                     <div className="text-muted-foreground inline-flex items-center gap-1 text-[10px]">
                       <ShieldCheck className="text-primary size-3" />
-                      <span>{session.authMode === 'cloudflare-access' ? 'Cloudflare Zero Trust' : 'Local Dev Mode'}</span>
+                      <span>{session.authMode === 'cloudflare-access' ? t.auth.zeroTrustMode : t.auth.localDevMode}</span>
                     </div>
                   </div>
-                  <Badge variant="muted">{wsConnectedCount} live</Badge>
+                  <Badge variant="muted">{t.auth.liveCount(wsConnectedCount)}</Badge>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="text-muted-foreground inline-flex items-center gap-1 px-1 text-[10px] font-semibold tracking-wider uppercase">
+                    <Globe className="size-3" />
+                    <span>{t.auth.language}</span>
+                  </div>
+                  <div className="bg-secondary grid grid-cols-3 gap-1 rounded-lg p-0.5">
+                    {LOCALE_OPTIONS.map(opt => (
+                      <button
+                        key={opt.code}
+                        type="button"
+                        onClick={() => onChangeLocale(opt.code)}
+                        className={cn(
+                          'cursor-pointer rounded-md py-1 text-[11px] font-medium transition-colors',
+                          locale === opt.code ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground',
+                        )}>
+                        {opt.short}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 {session.devSwitchableUsers && session.devSwitchableUsers.length > 1 && (
-                  <div className="space-y-1">
-                    <div className="text-muted-foreground px-1 text-[10px] font-semibold tracking-wider uppercase">Switch Simulated User</div>
+                  <div className="border-border space-y-1 border-t pt-2">
+                    <div className="text-muted-foreground px-1 text-[10px] font-semibold tracking-wider uppercase">{t.auth.switchSimulatedUser}</div>
                     {session.devSwitchableUsers.map(u => (
                       <button
                         key={u}
@@ -264,13 +319,13 @@ export function AccountSidebar({
           <div className="flex items-center justify-between px-3.5 pt-3.5 pb-2">
             <div className="min-w-0">
               <div className="truncate text-sm font-semibold tracking-tight">
-                {selectedAccount === 'all' ? 'Unified Mail' : (session.accounts.find(a => a.email === selectedAccount)?.displayName ?? selectedAccount)}
+                {selectedAccount === 'all' ? t.nav.unifiedMail : (session.accounts.find(a => a.email === selectedAccount)?.displayName ?? selectedAccount)}
               </div>
               <div className="text-muted-foreground truncate text-[11px]">
-                {selectedAccount === 'all' ? `${session.accounts.length} accounts connected` : selectedAccount}
+                {selectedAccount === 'all' ? t.nav.accountsConnected(session.accounts.length) : selectedAccount}
               </div>
             </div>
-            <Button variant="ghost" size="icon-sm" onClick={onToggleSidebar} aria-label="Collapse folder panel">
+            <Button variant="ghost" size="icon-sm" onClick={onToggleSidebar} aria-label={t.nav.collapseFolderPanel}>
               <PanelLeftClose className="size-3.5" />
             </Button>
           </div>
@@ -278,7 +333,7 @@ export function AccountSidebar({
           <div className="space-y-2.5 px-3 py-2">
             <Button onClick={onOpenCompose} disabled={!canComposeAny} className="h-9 w-full justify-start gap-2.5 rounded-xl px-3.5 shadow-sm">
               <PenSquare className="size-4" />
-              <span>Compose</span>
+              <span>{t.nav.compose}</span>
               <kbd className="ml-auto rounded bg-white/20 px-1.5 py-0.5 font-mono text-[10px]">C</kbd>
             </Button>
 
@@ -292,7 +347,7 @@ export function AccountSidebar({
                   inboxMode === 'smart' ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground',
                 )}>
                 <Sparkles className="text-primary size-3" />
-                <span>Smart</span>
+                <span>{t.nav.smart}</span>
               </button>
               <button
                 type="button"
@@ -302,7 +357,7 @@ export function AccountSidebar({
                   inboxMode === 'classic' ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground',
                 )}>
                 <Inbox className="size-3" />
-                <span>Classic</span>
+                <span>{t.nav.classic}</span>
               </button>
             </div>
           </div>
@@ -320,7 +375,7 @@ export function AccountSidebar({
                     : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
                 )}>
                 <Inbox className="text-primary size-3.5" />
-                <span>Inbox</span>
+                <span>{t.folders.inbox}</span>
                 {selectedAccount !== 'all' && (folders.find(f => f.specialUse === 'inbox')?.unreadMessages ?? 0) > 0 && (
                   <span className="text-primary ml-auto font-mono text-[11px] font-semibold">
                     {folders.find(f => f.specialUse === 'inbox')?.unreadMessages}
@@ -336,7 +391,7 @@ export function AccountSidebar({
                   starredOnly ? 'bg-accent font-semibold text-accent-foreground' : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
                 )}>
                 <Pin className="size-3.5 text-amber-500" />
-                <span>Pinned</span>
+                <span>{t.folders.pinned}</span>
               </button>
 
               <button
@@ -349,7 +404,7 @@ export function AccountSidebar({
                     : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
                 )}>
                 <Mail className="size-3.5 text-sky-500" />
-                <span>Unread</span>
+                <span>{t.folders.unread}</span>
               </button>
 
               {selectedAccount !== 'all' &&
@@ -358,7 +413,7 @@ export function AccountSidebar({
                   .map(folder => {
                     const Icon = iconForFolder(folder)
                     const active = !starredOnly && !unreadOnly && selectedFolder === folder.path
-                    const displayLabel = folder.specialUse === 'archive' ? 'Done (Archive)' : folder.name
+                    const displayLabel = formatLocalizedFolderName(folder, t)
                     return (
                       <button
                         key={folder.path}
@@ -379,7 +434,7 @@ export function AccountSidebar({
             {/* Shared Team Inboxes (Spark Team Collaboration style) */}
             {sharedAccounts.length > 0 && (
               <div className="space-y-1 pt-1">
-                <div className="text-muted-foreground px-2.5 text-[10px] font-semibold tracking-wider uppercase">Team Inboxes</div>
+                <div className="text-muted-foreground px-2.5 text-[10px] font-semibold tracking-wider uppercase">{t.nav.teamInboxes}</div>
                 {sharedAccounts.map(acc => (
                   <button
                     key={acc.email}
@@ -394,7 +449,7 @@ export function AccountSidebar({
                     <span className="size-2 shrink-0 rounded-full" style={{backgroundColor: acc.color}} />
                     <span className="truncate">{acc.displayName}</span>
                     <Badge variant="outline" className="ml-auto text-[9px]">
-                      {acc.role === 'viewer' ? 'view' : 'team'}
+                      {acc.role === 'viewer' ? t.nav.roleViewBadge : t.nav.roleTeamBadge}
                     </Badge>
                   </button>
                 ))}
@@ -409,7 +464,7 @@ export function AccountSidebar({
               className="border-border/80 bg-card/70 text-muted-foreground hover:bg-card hover:text-foreground flex w-full cursor-pointer items-center justify-between rounded-lg border px-2.5 py-1.5 text-[11px] transition-colors">
               <span className="inline-flex items-center gap-1.5">
                 <Command className="size-3" />
-                <span>Command Center</span>
+                <span>{t.nav.commandCenter}</span>
               </span>
               <kbd className="font-mono text-[10px]">⌘K</kbd>
             </button>

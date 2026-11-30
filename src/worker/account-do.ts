@@ -4,6 +4,8 @@ import {parseWorkflareConfig, type AccountConfig, type ServerConfig} from '@/sha
 import {createLogger} from '@/shared/logger'
 import {err, statusForError, type AppError} from '@/shared/result'
 import type {MutateMessageInput, RealtimeEvent, SendMailInput} from '@/shared/types'
+import {handleDavRequest} from '@/worker/dav-do-handlers'
+import {DavStorage} from '@/worker/dav-storage'
 import type {WorkerEnv} from '@/worker/env'
 import {ImapAccountClient} from '@/worker/protocols/imap'
 import {buildMimeMessage} from '@/worker/protocols/mime'
@@ -15,14 +17,18 @@ const SYNC_STALE_MS = 25_000
 
 export class AccountDO extends DurableObject<WorkerEnv> {
   private readonly store: AccountStorage
+  private readonly davStore: DavStorage
   private imapClient: ImapAccountClient | undefined
   private accountEmail: string | undefined
   private lastFolderSync = 0
+  private lastContactsSync = 0
+  private lastCalendarSync = 0
   private readonly lastMessagesSync = new Map<string, number>()
 
   constructor(ctx: DurableObjectState, env: WorkerEnv) {
     super(ctx, env)
     this.store = new AccountStorage(ctx.storage.sql)
+    this.davStore = new DavStorage(ctx.storage.sql)
   }
 
   private resolveSelfConfig(accountEmail: string): {account: AccountConfig; server: ServerConfig} | AppError {
@@ -95,6 +101,26 @@ export class AccountDO extends DurableObject<WorkerEnv> {
       return this.jsonError(resolved)
     }
     const {account, server} = resolved
+
+    const davRes = await handleDavRequest(request, url, {
+      accountEmail,
+      account,
+      server,
+      davStore: this.davStore,
+      lastContactsSync: this.lastContactsSync,
+      setLastContactsSync: ts => {
+        this.lastContactsSync = ts
+      },
+      lastCalendarSync: this.lastCalendarSync,
+      setLastCalendarSync: ts => {
+        this.lastCalendarSync = ts
+      },
+      broadcast: ev => this.broadcast(ev),
+    })
+    if (davRes) {
+      return davRes
+    }
+
     const imap = this.getImap(accountEmail, server, account)
     const meta = {
       accountEmail,

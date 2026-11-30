@@ -48,6 +48,10 @@ export function useRealtimeMailboxes(accounts: AccessibleAccountSummary[], curre
           if (parsed.type === 'mailbox_synced' || parsed.type === 'messages_mutated' || parsed.type === 'message_sent') {
             void queryClient.invalidateQueries({queryKey: ['messages']})
             void queryClient.invalidateQueries({queryKey: ['folders', parsed.accountEmail]})
+          } else if (parsed.type === 'contacts_updated') {
+            void queryClient.invalidateQueries({queryKey: ['contacts']})
+          } else if (parsed.type === 'calendar_updated') {
+            void queryClient.invalidateQueries({queryKey: ['calendar-events']})
           }
         } catch {
           // Ignore malformed WS payloads

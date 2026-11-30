@@ -2,6 +2,19 @@ import {z} from 'zod'
 
 import {err, ok, type Result} from '@/shared/result'
 
+export const SupportedLocaleSchema = z.enum(['en', 'pt', 'es'])
+export type SupportedLocale = z.infer<typeof SupportedLocaleSchema>
+
+export const ConfigLocaleSchema = z.enum(['en', 'en-US', 'pt', 'pt-BR', 'es', 'es-ES', 'es-419'])
+export type ConfigLocale = z.infer<typeof ConfigLocaleSchema>
+
+export function normalizeSupportedLocale(raw: string | undefined): SupportedLocale | undefined {
+  if (!raw) return undefined
+  const prefix = raw.trim().toLowerCase().split(/[-_]/)[0]
+  const parsed = SupportedLocaleSchema.safeParse(prefix)
+  return parsed.success ? parsed.data : undefined
+}
+
 export const AccountRoleSchema = z.enum(['admin', 'member', 'viewer'])
 export type AccountRole = z.infer<typeof AccountRoleSchema>
 
@@ -44,6 +57,7 @@ export type AccountConfig = z.infer<typeof AccountConfigSchema>
 
 export const WorkflareConfigSchema = z
   .object({
+    defaultLocale: ConfigLocaleSchema.optional(),
     servers: z.record(z.string().min(1), ServerConfigSchema),
     accounts: z.record(z.email(), AccountConfigSchema),
     users: z.record(z.email(), z.record(z.email(), AccountRoleSchema)),

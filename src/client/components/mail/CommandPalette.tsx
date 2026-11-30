@@ -2,14 +2,15 @@ import {useMemo, useState} from 'react'
 import type * as React from 'react'
 
 import {Dialog as DialogPrimitive} from '@base-ui/react/dialog'
-import {Calendar, Columns2, Inbox, Layers, Mail, Moon, PenSquare, Pin, RefreshCw, Rows3, Search, Sparkles, Sun, Users} from 'lucide-react'
+import {Calendar, Columns2, Globe, Inbox, Layers, Mail, Moon, PenSquare, Pin, RefreshCw, Rows3, Search, Sparkles, Sun, Users} from 'lucide-react'
 
+import {LOCALE_OPTIONS, useI18n} from '@/client/i18n'
 import {cn} from '@/client/lib/cn'
-import type {AccessibleAccountSummary} from '@/shared/config'
+import type {AccessibleAccountSummary, SupportedLocale} from '@/shared/config'
 
 export interface CommandItem {
   id: string
-  group: 'Actions' | 'Navigation' | 'Accounts'
+  group: string
   label: string
   shortcut?: string
   icon: React.ReactNode
@@ -22,6 +23,8 @@ interface CommandPaletteProps {
   accounts: AccessibleAccountSummary[]
   canCompose: boolean
   theme: 'dark' | 'light'
+  locale: SupportedLocale
+  onChangeLocale: (locale: SupportedLocale) => void
   onCompose: () => void
   onSync: () => void
   onToggleInboxMode: () => void
@@ -35,6 +38,8 @@ function CommandPaletteInner({
   accounts,
   canCompose,
   theme,
+  locale,
+  onChangeLocale,
   onClose,
   onCompose,
   onSync,
@@ -44,6 +49,7 @@ function CommandPaletteInner({
   onNavigateView,
   onSelectModule,
 }: Omit<CommandPaletteProps, 'open' | 'onOpenChange'> & {onClose: () => void}) {
+  const {t} = useI18n()
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
 
@@ -52,8 +58,8 @@ function CommandPaletteInner({
     if (canCompose) {
       list.push({
         id: 'compose',
-        group: 'Actions',
-        label: 'Compose new message',
+        group: t.commands.groupActions,
+        label: t.commands.composeNew,
         shortcut: 'C',
         icon: <PenSquare className="text-primary size-4" />,
         run: onCompose,
@@ -62,64 +68,64 @@ function CommandPaletteInner({
     list.push(
       {
         id: 'sync',
-        group: 'Actions',
-        label: 'Sync mailboxes now',
+        group: t.commands.groupActions,
+        label: t.commands.syncNow,
         icon: <RefreshCw className="size-4" />,
         run: onSync,
       },
       {
         id: 'smart-mode',
-        group: 'Actions',
-        label: 'Toggle Smart / Classic Inbox',
+        group: t.commands.groupActions,
+        label: t.commands.toggleInboxMode,
         icon: <Sparkles className="text-primary size-4" />,
         run: onToggleInboxMode,
       },
       {
         id: 'layout',
-        group: 'Actions',
-        label: 'Switch Split / Full-List reading layout',
+        group: t.commands.groupActions,
+        label: t.commands.switchLayout,
         icon: <Columns2 className="size-4" />,
         run: onToggleLayout,
       },
       {
         id: 'theme',
-        group: 'Actions',
-        label: theme === 'dark' ? 'Switch to Light theme' : 'Switch to Dark theme',
+        group: t.commands.groupActions,
+        label: theme === 'dark' ? t.commands.switchLight : t.commands.switchDark,
         icon: theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />,
         run: onToggleTheme,
       },
       {
         id: 'nav-unified',
-        group: 'Navigation',
-        label: 'Go to Unified Inbox',
+        group: t.commands.groupNavigation,
+        label: t.commands.goUnified,
         icon: <Layers className="text-primary size-4" />,
         run: () => onNavigateView({account: 'all', folder: 'INBOX', starredOnly: false, unreadOnly: false}),
       },
       {
         id: 'nav-pinned',
-        group: 'Navigation',
-        label: 'Go to Pinned conversations',
+        group: t.commands.groupNavigation,
+        label: t.commands.goPinned,
         icon: <Pin className="size-4 text-amber-500" />,
         run: () => onNavigateView({starredOnly: true, unreadOnly: false}),
       },
       {
         id: 'nav-unread',
-        group: 'Navigation',
-        label: 'Filter Unread conversations',
+        group: t.commands.groupNavigation,
+        label: t.commands.filterUnread,
         icon: <Mail className="size-4 text-sky-500" />,
         run: () => onNavigateView({folder: 'INBOX', starredOnly: false, unreadOnly: true}),
       },
       {
         id: 'mod-contacts',
-        group: 'Navigation',
-        label: 'Open Contacts (CardDAV)',
+        group: t.commands.groupNavigation,
+        label: t.commands.openContacts,
         icon: <Users className="size-4" />,
         run: () => onSelectModule('contacts'),
       },
       {
         id: 'mod-calendar',
-        group: 'Navigation',
-        label: 'Open Calendar (CalDAV)',
+        group: t.commands.groupNavigation,
+        label: t.commands.openCalendar,
         icon: <Calendar className="size-4" />,
         run: () => onSelectModule('calendar'),
       },
@@ -128,17 +134,45 @@ function CommandPaletteInner({
     for (const acc of accounts) {
       list.push({
         id: `acc-${acc.email}`,
-        group: 'Accounts',
-        label: `Switch to ${acc.displayName} (${acc.email})`,
+        group: t.commands.groupAccounts,
+        label: t.commands.switchAccount(acc.displayName, acc.email),
         icon: <Inbox className="size-4" style={{color: acc.color}} />,
         run: () => onNavigateView({account: acc.email, folder: 'INBOX', starredOnly: false, unreadOnly: false}),
       })
     }
 
+    for (const opt of LOCALE_OPTIONS) {
+      if (opt.code !== locale) {
+        list.push({
+          id: `lang-${opt.code}`,
+          group: t.commands.groupLanguage,
+          label: t.commands.switchLanguageTo(opt.label),
+          shortcut: opt.short,
+          icon: <Globe className="size-4" />,
+          run: () => onChangeLocale(opt.code),
+        })
+      }
+    }
+
     const q = query.trim().toLowerCase()
     if (!q) return list
     return list.filter(i => i.label.toLowerCase().includes(q) || i.group.toLowerCase().includes(q))
-  }, [accounts, canCompose, onCompose, onNavigateView, onSelectModule, onSync, onToggleInboxMode, onToggleLayout, onToggleTheme, query, theme])
+  }, [
+    accounts,
+    canCompose,
+    locale,
+    onChangeLocale,
+    onCompose,
+    onNavigateView,
+    onSelectModule,
+    onSync,
+    onToggleInboxMode,
+    onToggleLayout,
+    onToggleTheme,
+    query,
+    t,
+    theme,
+  ])
 
   const clampedIndex = items.length === 0 ? 0 : Math.min(activeIndex, items.length - 1)
 
@@ -150,7 +184,7 @@ function CommandPaletteInner({
           type="text"
           value={query}
           autoFocus
-          placeholder="Type a command, folder, or account…"
+          placeholder={t.commands.searchPlaceholder}
           onChange={e => {
             setQuery(e.target.value)
             setActiveIndex(0)
@@ -175,7 +209,7 @@ function CommandPaletteInner({
 
       <div className="max-h-80 overflow-y-auto p-2">
         {items.length === 0 ? (
-          <div className="text-muted-foreground py-8 text-center text-xs">No matching commands</div>
+          <div className="text-muted-foreground py-8 text-center text-xs">{t.commands.noMatching}</div>
         ) : (
           items.map((item, idx) => (
             <button
@@ -204,9 +238,9 @@ function CommandPaletteInner({
       <div className="border-border bg-secondary/40 text-muted-foreground flex items-center justify-between border-t px-4 py-2 text-[11px]">
         <span className="inline-flex items-center gap-1.5">
           <Rows3 className="size-3" />
-          <span>↑↓ to navigate · ↵ to run</span>
+          <span>{t.commands.footerHint}</span>
         </span>
-        <span>Spark Command Center</span>
+        <span>{t.commands.footerBrand}</span>
       </div>
     </div>
   )

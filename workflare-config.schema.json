@@ -2,6 +2,18 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
+    "defaultLocale": {
+      "type": "string",
+      "enum": [
+        "en",
+        "en-US",
+        "pt",
+        "pt-BR",
+        "es",
+        "es-ES",
+        "es-419"
+      ]
+    },
     "servers": {
       "type": "object",
       "propertyNames": {

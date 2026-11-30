@@ -1,14 +1,17 @@
-import {useState} from 'react'
+import {useMemo, useState} from 'react'
 import type * as React from 'react'
 
+import {useQuery} from '@tanstack/react-query'
 import {Maximize2, Minimize2, Minus, Paperclip, Send, X} from 'lucide-react'
 import {toast} from 'sonner'
 
 import {Button} from '@/client/components/ui/Button'
 import {Input, Textarea} from '@/client/components/ui/Input'
+import {useI18n} from '@/client/i18n'
+import {fetchContacts} from '@/client/lib/api'
 import {cn} from '@/client/lib/cn'
 import type {AccessibleAccountSummary} from '@/shared/config'
-import type {OutboundAttachment, SendMailInput} from '@/shared/types'
+import type {ContactItem, OutboundAttachment, SendMailInput} from '@/shared/types'
 
 export interface ComposeDraftInit {
   accountEmail: string
@@ -48,6 +51,12 @@ async function fileToBase64(file: File): Promise<string> {
   return btoa(binary)
 }
 
+interface ContactEmailSuggestion {
+  email: string
+  fullName: string
+  organization?: string
+}
+
 function RecipientChipsInput({
   label,
   recipients,
@@ -55,6 +64,8 @@ function RecipientChipsInput({
   placeholder,
   autoFocus,
   trailing,
+  removeAriaFor,
+  suggestionsPool,
 }: {
   label: string
   recipients: string[]
@@ -62,8 +73,23 @@ function RecipientChipsInput({
   placeholder?: string
   autoFocus?: boolean
   trailing?: React.ReactNode
+  removeAriaFor: (email: string) => string
+  suggestionsPool: ContactEmailSuggestion[]
 }) {
   const [draft, setDraft] = useState('')
+  const [focused, setFocused] = useState(false)
+
+  const matchingSuggestions = useMemo(() => {
+    const q = draft.trim().toLowerCase()
+    if (!q || !focused) return []
+    return suggestionsPool
+      .filter(
+        s =>
+          !recipients.includes(s.email) &&
+          (s.email.toLowerCase().includes(q) || s.fullName.toLowerCase().includes(q) || (s.organization?.toLowerCase().includes(q) ?? false)),
+      )
+      .slice(0, 5)
+  }, [draft, focused, recipients, suggestionsPool])
 
   const commitDraft = (raw: string) => {
     const parts = raw
@@ -77,8 +103,8 @@ function RecipientChipsInput({
   }
 
   return (
-    <div className="border-border/70 flex items-center gap-2 border-b py-1.5 text-xs">
-      <span className="text-muted-foreground w-9 shrink-0 font-medium">{label}</span>
+    <div className="border-border/70 relative flex items-center gap-2 border-b py-1.5 text-xs">
+      <span className="text-muted-foreground w-10 shrink-0 font-medium">{label}</span>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
         {recipients.map(email => (
           <span
@@ -87,7 +113,7 @@ function RecipientChipsInput({
             <span>{email}</span>
             <button
               type="button"
-              aria-label={`Remove ${email}`}
+              aria-label={removeAriaFor(email)}
               onClick={() => onChange(recipients.filter(r => r !== email))}
               className="text-muted-foreground hover:text-foreground cursor-pointer">
               <X className="size-3" />
@@ -99,12 +125,19 @@ function RecipientChipsInput({
           value={draft}
           autoFocus={autoFocus}
           placeholder={recipients.length === 0 ? placeholder : ''}
+          onFocus={() => setFocused(true)}
           onChange={e => setDraft(e.target.value)}
           onBlur={() => {
-            if (draft.trim()) commitDraft(draft)
+            setTimeout(() => setFocused(false), 120)
+            if (draft.trim() && matchingSuggestions.length === 0) commitDraft(draft)
           }}
           onKeyDown={e => {
             if (e.key === 'Enter' || e.key === ',' || e.key === 'Tab') {
+              if (e.key === 'Enter' && matchingSuggestions[0] && !draft.includes('@')) {
+                e.preventDefault()
+                commitDraft(matchingSuggestions[0].email)
+                return
+              }
               if (draft.trim()) {
                 e.preventDefault()
                 commitDraft(draft)
@@ -117,6 +150,24 @@ function RecipientChipsInput({
         />
       </div>
       {trailing}
+
+      {matchingSuggestions.length > 0 && (
+        <div className="border-border bg-popover absolute top-full right-0 left-10 z-50 mt-1 overflow-hidden rounded-xl border p-1 shadow-xl">
+          {matchingSuggestions.map(s => (
+            <button
+              key={s.email}
+              type="button"
+              onMouseDown={ev => {
+                ev.preventDefault()
+                commitDraft(s.email)
+              }}
+              className="hover:bg-accent flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs">
+              <span className="truncate font-medium">{s.fullName}</span>
+              <span className="text-muted-foreground truncate font-mono text-[11px]">{s.email}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -134,6 +185,33 @@ function DockedComposeCard({
   onClose: () => void
   onSend: (input: SendMailInput) => Promise<void>
 }) {
+  const {t} = useI18n()
+
+  const hasAnyDav = writableAccounts.some(a => a.hasDav)
+  const contactsQuery = useQuery({
+    queryKey: ['contacts', 'all'],
+    queryFn: () => fetchContacts({account: 'all'}),
+    enabled: hasAnyDav,
+  })
+  const suggestionsPool = useMemo<ContactEmailSuggestion[]>(() => {
+    const seen = new Set<string>()
+    const list: ContactEmailSuggestion[] = []
+    for (const c of (contactsQuery.data?.contacts ?? []) as ContactItem[]) {
+      for (const em of c.emails) {
+        const lower = em.value.toLowerCase()
+        if (!seen.has(lower)) {
+          seen.add(lower)
+          list.push({
+            email: em.value,
+            fullName: c.fullName,
+            ...(c.organization ? {organization: c.organization} : {}),
+          })
+        }
+      }
+    }
+    return list
+  }, [contactsQuery.data?.contacts])
+
   const senderOptions = writableAccounts.flatMap(acc =>
     acc.identities.map(id => ({
       key: `${acc.email}::${id.email}`,
@@ -166,7 +244,7 @@ function DockedComposeCard({
     const next: OutboundAttachment[] = []
     for (const file of Array.from(files)) {
       if (file.size > 10 * 1024 * 1024) {
-        toast.error(`File "${file.name}" exceeds 10 MB limit`)
+        toast.error(t.compose.fileTooLarge(file.name))
         continue
       }
       const base64Content = await fileToBase64(file)
@@ -183,11 +261,11 @@ function DockedComposeCard({
     e?.preventDefault()
     const [accountEmail, fromEmail] = senderKey.split('::')
     if (!accountEmail || !fromEmail) {
-      toast.error('Select a sender identity')
+      toast.error(t.compose.selectSenderError)
       return
     }
     if (toList.length === 0) {
-      toast.error('Add at least one recipient in To')
+      toast.error(t.compose.missingRecipientError)
       return
     }
 
@@ -197,7 +275,7 @@ function DockedComposeCard({
       to: toList,
       cc: ccList,
       bcc: bccList,
-      subject: subject.trim() || '(no subject)',
+      subject: subject.trim() || t.compose.noSubject,
       textBody,
       ...(initialDraft?.inReplyTo ? {inReplyTo: initialDraft.inReplyTo} : {}),
       references: initialDraft?.references ?? [],
@@ -212,19 +290,19 @@ function DockedComposeCard({
           type="button"
           onClick={() => setMinimized(false)}
           className="text-foreground min-w-0 flex-1 cursor-pointer truncate text-left text-xs font-semibold">
-          {subject.trim() || 'New Message'}
+          {subject.trim() || t.compose.newMessage}
         </button>
         <div className="flex items-center gap-1">
           <button
             type="button"
-            aria-label="Restore composer"
+            aria-label={t.compose.restoreComposer}
             onClick={() => setMinimized(false)}
             className="text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer rounded p-1">
             <Maximize2 className="size-3.5" />
           </button>
           <button
             type="button"
-            aria-label="Discard draft"
+            aria-label={t.compose.discardDraft}
             onClick={onClose}
             className="text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer rounded p-1">
             <X className="size-3.5" />
@@ -246,12 +324,12 @@ function DockedComposeCard({
         )}>
         {/* Gmail Floating Header Bar */}
         <div className="border-border bg-secondary/70 flex items-center justify-between border-b px-4 py-2.5">
-          <span className="truncate text-xs font-semibold">{subject.trim() || (initialDraft?.inReplyTo ? 'Reply' : 'New Message')}</span>
+          <span className="truncate text-xs font-semibold">{subject.trim() || (initialDraft?.inReplyTo ? t.compose.replyTitle : t.compose.newMessage)}</span>
           <div className="flex items-center gap-1">
             <button
               type="button"
-              title="Minimize"
-              aria-label="Minimize composer"
+              title={t.compose.minimize}
+              aria-label={t.compose.minimize}
               onClick={() => {
                 setExpanded(false)
                 setMinimized(true)
@@ -261,16 +339,16 @@ function DockedComposeCard({
             </button>
             <button
               type="button"
-              title={expanded ? 'Dock to corner' : 'Expand composer'}
-              aria-label="Toggle full size"
+              title={expanded ? t.compose.dockToCorner : t.compose.expandComposer}
+              aria-label={t.compose.toggleFullSize}
               onClick={() => setExpanded(prev => !prev)}
               className="text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer rounded p-1">
               {expanded ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
             </button>
             <button
               type="button"
-              title="Close"
-              aria-label="Close composer"
+              title={t.compose.close}
+              aria-label={t.compose.close}
               onClick={onClose}
               className="text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer rounded p-1">
               <X className="size-3.5" />
@@ -281,7 +359,7 @@ function DockedComposeCard({
         {/* Form Body */}
         <form onSubmit={e => void handleSubmit(e)} className="flex flex-1 flex-col overflow-hidden px-4">
           <div className="border-border/70 flex items-center gap-2 border-b py-1.5 text-xs">
-            <span className="text-muted-foreground w-9 shrink-0 font-medium">From</span>
+            <span className="text-muted-foreground w-10 shrink-0 font-medium">{t.compose.from}</span>
             <select
               value={senderKey}
               onChange={e => setSenderKey(e.target.value)}
@@ -295,18 +373,20 @@ function DockedComposeCard({
           </div>
 
           <RecipientChipsInput
-            label="To"
+            label={t.compose.to}
             recipients={toList}
             onChange={setToList}
-            placeholder="Add recipients (press Enter or comma)…"
+            placeholder={t.compose.addRecipientsPlaceholder}
             autoFocus={!initialDraft?.to}
+            removeAriaFor={t.compose.removeRecipientAria}
+            suggestionsPool={suggestionsPool}
             trailing={
               !showCcBcc ? (
                 <button
                   type="button"
                   onClick={() => setShowCcBcc(true)}
                   className="text-muted-foreground hover:text-foreground shrink-0 cursor-pointer text-[11px] font-medium">
-                  Cc Bcc
+                  {t.compose.ccBccToggle}
                 </button>
               ) : null
             }
@@ -314,8 +394,22 @@ function DockedComposeCard({
 
           {showCcBcc && (
             <>
-              <RecipientChipsInput label="Cc" recipients={ccList} onChange={setCcList} placeholder="Cc recipients…" />
-              <RecipientChipsInput label="Bcc" recipients={bccList} onChange={setBccList} placeholder="Bcc recipients…" />
+              <RecipientChipsInput
+                label={t.compose.cc}
+                recipients={ccList}
+                onChange={setCcList}
+                placeholder={t.compose.ccRecipientsPlaceholder}
+                removeAriaFor={t.compose.removeRecipientAria}
+                suggestionsPool={suggestionsPool}
+              />
+              <RecipientChipsInput
+                label={t.compose.bcc}
+                recipients={bccList}
+                onChange={setBccList}
+                placeholder={t.compose.bccRecipientsPlaceholder}
+                removeAriaFor={t.compose.removeRecipientAria}
+                suggestionsPool={suggestionsPool}
+              />
             </>
           )}
 
@@ -323,7 +417,7 @@ function DockedComposeCard({
             <Input
               value={subject}
               onChange={e => setSubject(e.target.value)}
-              placeholder="Subject"
+              placeholder={t.compose.subjectPlaceholder}
               className="h-7 border-0 bg-transparent px-0 text-xs font-medium shadow-none focus-visible:ring-0"
             />
           </div>
@@ -337,7 +431,7 @@ function DockedComposeCard({
                 void handleSubmit()
               }
             }}
-            placeholder="Write your message… (⌘Enter to send)"
+            placeholder={t.compose.writeMessagePlaceholder}
             className="min-h-0 flex-1 resize-none border-0 bg-transparent px-0 py-3 text-sm leading-relaxed shadow-none focus-visible:ring-0"
           />
 
@@ -351,7 +445,7 @@ function DockedComposeCard({
                   <span className="max-w-36 truncate">{att.filename}</span>
                   <button
                     type="button"
-                    aria-label="Remove attachment"
+                    aria-label={t.compose.removeAttachmentAria}
                     onClick={() => setAttachments(prev => prev.filter((_, i) => i !== idx))}
                     className="text-muted-foreground hover:text-foreground cursor-pointer">
                     <X className="size-3" />
@@ -365,11 +459,11 @@ function DockedComposeCard({
             <div className="flex items-center gap-2">
               <Button type="submit" size="sm" disabled={isSending} className="rounded-full px-4">
                 <Send className="size-3.5" />
-                <span>{isSending ? 'Sending…' : 'Send'}</span>
+                <span>{isSending ? t.compose.sending : t.compose.send}</span>
               </Button>
 
               <label
-                title="Attach files"
+                title={t.compose.attachFiles}
                 className="text-muted-foreground hover:bg-accent hover:text-foreground inline-flex cursor-pointer items-center gap-1 rounded-lg p-1.5 text-xs transition-colors">
                 <Paperclip className="size-4" />
                 <input

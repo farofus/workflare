@@ -1,7 +1,6 @@
 import {useMemo, useRef, useState} from 'react'
 
 import {useQuery} from '@tanstack/react-query'
-import {format} from 'date-fns'
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -26,6 +25,7 @@ import {
 import {Badge} from '@/client/components/ui/Badge'
 import {Button} from '@/client/components/ui/Button'
 import {Textarea} from '@/client/components/ui/Input'
+import {formatMessageTimestamp, useI18n} from '@/client/i18n'
 import {buildAttachmentDownloadUrl, fetchMessageDetail} from '@/client/lib/api'
 import {cn} from '@/client/lib/cn'
 import {buildSandboxedEmailDocument} from '@/client/lib/sanitize-email'
@@ -102,6 +102,7 @@ function ThreadMessageCard({
   onReply: (detail: MessageDetail, replyAll: boolean) => void
   onForward: (detail: MessageDetail) => void
 }) {
+  const {locale, t} = useI18n()
   const [expanded, setExpanded] = useState(defaultExpanded || isLatest)
   const [allowRemoteImages, setAllowRemoteImages] = useState(false)
   const avatarBg = avatarColorForEmail(msg.from.address)
@@ -132,7 +133,7 @@ function ThreadMessageCard({
         <span className="text-foreground w-40 shrink-0 truncate text-xs font-semibold">{msg.from.name || msg.from.address}</span>
         <span className="text-muted-foreground min-w-0 flex-1 truncate text-xs">{msg.snippet || msg.subject}</span>
         {msg.hasAttachments && <Paperclip className="text-muted-foreground size-3.5 shrink-0" />}
-        <span className="text-muted-foreground shrink-0 font-mono text-[11px]">{format(new Date(msg.date), 'MMM d, HH:mm')}</span>
+        <span className="text-muted-foreground shrink-0 font-mono text-[11px]">{formatMessageTimestamp(msg.date, locale, 'short')}</span>
       </button>
     )
   }
@@ -158,31 +159,37 @@ function ThreadMessageCard({
               {msg.sentByUser && (
                 <Badge variant="default" className="gap-1">
                   <UserCheck className="size-3" />
-                  Sent by {msg.sentByUser}
+                  {t.reader.sentBy(msg.sentByUser)}
                 </Badge>
               )}
             </div>
             <div className="text-muted-foreground truncate">
-              <span>to {formatAddrList(msg.to) || 'me'}</span>
-              {msg.cc.length > 0 && <span className="ml-2">· cc {formatAddrList(msg.cc)}</span>}
+              <span>
+                {t.reader.toPrefix} {formatAddrList(msg.to) || t.reader.me}
+              </span>
+              {msg.cc.length > 0 && (
+                <span className="ml-2">
+                  · {t.reader.ccPrefix} {formatAddrList(msg.cc)}
+                </span>
+              )}
             </div>
           </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5" onClick={e => e.stopPropagation()}>
-          <time className="text-muted-foreground mr-1 font-mono text-[11px]">{format(new Date(msg.date), 'MMM d, yyyy · HH:mm')}</time>
+          <time className="text-muted-foreground mr-1 font-mono text-[11px]">{formatMessageTimestamp(msg.date, locale, 'full')}</time>
           {detail && canMutate && (
             <>
-              <Button variant="ghost" size="icon-sm" title="Reply" onClick={() => onReply(detail, false)}>
+              <Button variant="ghost" size="icon-sm" title={t.reader.reply} onClick={() => onReply(detail, false)}>
                 <CornerUpLeft className="size-3.5" />
               </Button>
-              <Button variant="ghost" size="icon-sm" title="Forward" onClick={() => onForward(detail)}>
+              <Button variant="ghost" size="icon-sm" title={t.reader.forward} onClick={() => onForward(detail)}>
                 <CornerUpRight className="size-3.5" />
               </Button>
             </>
           )}
           {!isLatest && (
-            <Button variant="ghost" size="icon-sm" title="Collapse message" onClick={() => setExpanded(false)}>
+            <Button variant="ghost" size="icon-sm" title={t.reader.collapseMessage} onClick={() => setExpanded(false)}>
               <ChevronDown className="size-3.5" />
             </Button>
           )}
@@ -194,12 +201,11 @@ function ThreadMessageCard({
         <div className="border-border/60 bg-secondary/50 flex items-center justify-between gap-3 border-b px-5 py-2 text-xs">
           <span className="text-muted-foreground inline-flex items-center gap-2">
             <ShieldAlert className="text-primary size-3.5" />
-            Blocked {sanitizedHtml.blockedRemoteCount} remote tracking image
-            {sanitizedHtml.blockedRemoteCount > 1 ? 's' : ''}.
+            {t.reader.blockedRemoteImages(sanitizedHtml.blockedRemoteCount)}
           </span>
           <Button variant="outline" size="sm" onClick={() => setAllowRemoteImages(true)} className="h-6 px-2.5 text-[11px]">
             <Eye className="size-3" />
-            <span>Load images</span>
+            <span>{t.reader.loadImages}</span>
           </Button>
         </div>
       )}
@@ -231,10 +237,10 @@ function ThreadMessageCard({
             <div className="bg-muted h-3.5 w-4/5 animate-pulse rounded" />
           </div>
         ) : sanitizedHtml ? (
-          <AutoSizingEmailFrame srcDoc={sanitizedHtml.srcDoc} title={`Message ${msg.uid}`} />
+          <AutoSizingEmailFrame srcDoc={sanitizedHtml.srcDoc} title={t.reader.messageIframeTitle(msg.uid)} />
         ) : (
           <pre className="text-foreground font-sans text-sm leading-relaxed whitespace-pre-wrap">
-            {detail?.textContent || msg.snippet || '(empty message body)'}
+            {detail?.textContent || msg.snippet || t.reader.emptyBody}
           </pre>
         )}
       </div>
@@ -257,6 +263,7 @@ function InlineQuickReply({
   onPopout: (replyAll: boolean, draftText: string) => void
   onForward: () => void
 }) {
+  const {t} = useI18n()
   const [active, setActive] = useState(false)
   const [replyAll, setReplyAll] = useState(false)
   const [fromEmail, setFromEmail] = useState(accountSummary.email)
@@ -278,7 +285,7 @@ function InlineQuickReply({
           }}
           className="text-muted-foreground hover:bg-accent/60 hover:text-foreground flex flex-1 cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs transition-colors">
           <CornerUpLeft className="text-primary size-3.5" />
-          <span>Reply to {latest.from.name || latest.from.address}…</span>
+          <span>{t.reader.replyToPlaceholder(latest.from.name || latest.from.address)}</span>
         </button>
         <Button
           variant="ghost"
@@ -288,11 +295,11 @@ function InlineQuickReply({
             setActive(true)
           }}>
           <ReplyAll className="size-3.5" />
-          <span>Reply All</span>
+          <span>{t.reader.replyAll}</span>
         </Button>
         <Button variant="ghost" size="sm" onClick={onForward} disabled={!latestDetailQuery.data}>
           <CornerUpRight className="size-3.5" />
-          <span>Forward</span>
+          <span>{t.reader.forward}</span>
         </Button>
       </div>
     )
@@ -329,9 +336,13 @@ function InlineQuickReply({
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="text-muted-foreground flex items-center gap-2">
           <CornerUpLeft className="text-primary size-3.5" />
-          <span>To:</span>
+          <span>{t.reader.toLabel}</span>
           <span className="text-foreground font-medium">{recipientTo.join(', ')}</span>
-          {recipientCc.length > 0 && <span>· Cc: {recipientCc.join(', ')}</span>}
+          {recipientCc.length > 0 && (
+            <span>
+              · {t.reader.ccLabel} {recipientCc.join(', ')}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -342,14 +353,14 @@ function InlineQuickReply({
               className="border-border bg-background text-foreground rounded-md border px-2 py-1 text-[11px]">
               {accountSummary.identities.map(id => (
                 <option key={id.email} value={id.email}>
-                  From: {id.email}
+                  {t.reader.fromOption(id.email)}
                 </option>
               ))}
             </select>
           )}
-          <Button variant="ghost" size="sm" onClick={() => onPopout(replyAll, body)} title="Open in full composer">
+          <Button variant="ghost" size="sm" onClick={() => onPopout(replyAll, body)} title={t.reader.openFullComposer}>
             <ArrowUpRight className="size-3.5" />
-            <span>Pop out</span>
+            <span>{t.reader.popOut}</span>
           </Button>
         </div>
       </div>
@@ -363,20 +374,20 @@ function InlineQuickReply({
             void submitQuickReply()
           }
         }}
-        placeholder="Write your reply… (⌘Enter to send)"
+        placeholder={t.reader.writeReplyPlaceholder}
         className="border-border/70 bg-background/60 min-h-28 text-sm"
         autoFocus
       />
 
       <div className="flex items-center justify-between">
-        <span className="text-muted-foreground text-[11px]">Press ⌘Enter to send immediately</span>
+        <span className="text-muted-foreground text-[11px]">{t.reader.pressCmdEnter}</span>
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm" onClick={() => setActive(false)} disabled={isSending}>
-            Cancel
+            {t.reader.cancel}
           </Button>
           <Button size="sm" onClick={() => void submitQuickReply()} disabled={isSending || !body.trim()}>
             <Send className="size-3.5" />
-            <span>{isSending ? 'Sending…' : 'Send Reply'}</span>
+            <span>{isSending ? t.reader.sending : t.reader.sendReply}</span>
           </Button>
         </div>
       </div>
@@ -401,6 +412,7 @@ export function MessageReaderPane({
   onForward,
   onSendInlineReply,
 }: MessageReaderPaneProps) {
+  const {t} = useI18n()
   const canMutate = accountRole === 'admin' || accountRole === 'member'
   const canDeletePermanent = accountRole === 'admin'
 
@@ -421,14 +433,15 @@ export function MessageReaderPane({
           <Mail className="size-5" />
         </div>
         <div className="space-y-1">
-          <h3 className="text-sm font-semibold">Select a conversation</h3>
+          <h3 className="text-sm font-semibold">{t.reader.emptySelectTitle}</h3>
           <p className="text-muted-foreground max-w-sm text-xs">
-            Navigate with <kbd className="rounded border px-1 font-mono">J</kbd> / <kbd className="rounded border px-1 font-mono">K</kbd>, mark Done with{' '}
-            <kbd className="rounded border px-1 font-mono">E</kbd>, Pin with <kbd className="rounded border px-1 font-mono">S</kbd>, or press{' '}
+            {t.reader.emptyShortcutsLead} <kbd className="rounded border px-1 font-mono">J</kbd> / <kbd className="rounded border px-1 font-mono">K</kbd>,{' '}
+            {t.reader.emptyShortcutsDone} <kbd className="rounded border px-1 font-mono">E</kbd>, {t.reader.emptyShortcutsPin}{' '}
+            <kbd className="rounded border px-1 font-mono">S</kbd>, {t.reader.emptyShortcutsOrPress}{' '}
             <kbd className="inline-flex items-center gap-0.5 rounded border px-1 font-mono">
               <Command className="size-2.5" />K
             </kbd>{' '}
-            for Command Center.
+            {t.reader.emptyShortcutsCommand}
           </p>
         </div>
       </main>
@@ -445,40 +458,40 @@ export function MessageReaderPane({
           {showBackButton && (
             <Button variant="ghost" size="sm" onClick={onBack} className="mr-1">
               <ArrowLeft className="size-4" />
-              <span>Back</span>
+              <span>{t.reader.back}</span>
             </Button>
           )}
 
-          <Button variant="secondary" size="sm" disabled={!canMutate} onClick={() => onArchiveThread(thread)} title="Mark Done / Archive (E)">
+          <Button variant="secondary" size="sm" disabled={!canMutate} onClick={() => onArchiveThread(thread)} title={t.list.doneArchiveShortcut}>
             <CheckCheck className="size-4 text-emerald-500" />
-            <span>Done</span>
+            <span>{t.reader.done}</span>
           </Button>
 
-          <Button variant="ghost" size="sm" disabled={!canMutate} onClick={() => onTogglePinThread(thread)} title="Pin conversation (S)">
+          <Button variant="ghost" size="sm" disabled={!canMutate} onClick={() => onTogglePinThread(thread)} title={t.list.pinShortcut}>
             <Pin className={cn('size-4', thread.isStarred && 'fill-amber-500 text-amber-500')} />
-            <span>{thread.isStarred ? 'Pinned' : 'Pin'}</span>
+            <span>{thread.isStarred ? t.reader.pinned : t.reader.pin}</span>
           </Button>
 
-          <Button variant="ghost" size="sm" disabled={!canMutate} onClick={() => onToggleReadThread(thread)} title="Toggle Read/Unread (U)">
+          <Button variant="ghost" size="sm" disabled={!canMutate} onClick={() => onToggleReadThread(thread)} title={t.list.markReadShortcut}>
             {isUnread ? <MailOpen className="size-4" /> : <Mail className="size-4" />}
-            <span>{isUnread ? 'Mark Read' : 'Unread'}</span>
+            <span>{isUnread ? t.reader.markRead : t.reader.unread}</span>
           </Button>
 
           {latestMsg.folder.toLowerCase() === 'trash' && canDeletePermanent ? (
             <Button variant="ghost" size="sm" onClick={() => onDeletePermanent(latestMsg)} className="text-destructive hover:text-destructive">
               <Trash2 className="size-4" />
-              <span>Delete Forever</span>
+              <span>{t.reader.deleteForever}</span>
             </Button>
           ) : (
             <Button variant="ghost" size="sm" disabled={!canMutate} onClick={() => onTrashThread(thread)}>
               <Trash2 className="size-4" />
-              <span>Trash</span>
+              <span>{t.reader.trash}</span>
             </Button>
           )}
         </div>
 
         <div className="flex items-center gap-2">
-          {accountRole === 'viewer' && <Badge variant="outline">View-only</Badge>}
+          {accountRole === 'viewer' && <Badge variant="outline">{t.reader.viewOnly}</Badge>}
           <span className="border-border bg-card inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium">
             <span className="size-2 rounded-full" style={{backgroundColor: thread.accountColor}} />
             {thread.accountEmail}
@@ -494,7 +507,7 @@ export function MessageReaderPane({
             <h1 className="text-foreground text-xl font-semibold tracking-tight">{thread.subject}</h1>
             {thread.messages.length > 1 && (
               <Badge variant="secondary" className="font-mono">
-                {thread.messages.length} messages
+                {t.reader.messagesCount(thread.messages.length)}
               </Badge>
             )}
           </div>

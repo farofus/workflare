@@ -1,7 +1,6 @@
 import {useState} from 'react'
 import type * as React from 'react'
 
-import {format, isThisYear, isToday} from 'date-fns'
 import {
   Check,
   CheckCheck,
@@ -24,6 +23,7 @@ import type {InboxMode} from '@/client/components/mail/AccountSidebar'
 import {Badge} from '@/client/components/ui/Badge'
 import {Button} from '@/client/components/ui/Button'
 import {Input} from '@/client/components/ui/Input'
+import {formatThreadTimestamp, useI18n} from '@/client/i18n'
 import {cn} from '@/client/lib/cn'
 import {avatarColorForEmail, bucketSmartInbox, initialsForAddress, type MailThread} from '@/client/lib/threads'
 import type {MessageSummary} from '@/shared/types'
@@ -60,13 +60,6 @@ export function messageIdentityKey(msg: Pick<MessageSummary, 'accountEmail' | 'f
   return `${msg.accountEmail}::${msg.folder}::${msg.uid}`
 }
 
-function formatThreadTime(ts: number): string {
-  const d = new Date(ts)
-  if (isToday(d)) return format(d, 'HH:mm')
-  if (isThisYear(d)) return format(d, 'MMM d')
-  return format(d, 'yyyy-MM-dd')
-}
-
 export function MessageListPane({
   title,
   threads,
@@ -92,6 +85,7 @@ export function MessageListPane({
   onSync,
   searchInputRef,
 }: MessageListPaneProps) {
+  const {locale, t} = useI18n()
   const [collapsedBuckets, setCollapsedBuckets] = useState<Record<string, boolean>>({})
   const hasSelection = selectedIds.size > 0
   const useSmartSections = inboxMode === 'smart' && isInboxView && !searchQuery.trim()
@@ -104,7 +98,7 @@ export function MessageListPane({
   const toggleOperatorChip = (op: string) => {
     const tokens = searchQuery.trim().split(/\s+/).filter(Boolean)
     if (tokens.includes(op)) {
-      onSearchChange(tokens.filter(t => t !== op).join(' '))
+      onSearchChange(tokens.filter(tok => tok !== op).join(' '))
     } else {
       onSearchChange([...tokens, op].join(' '))
     }
@@ -140,7 +134,7 @@ export function MessageListPane({
         {/* Avatar that morphs into Gmail/Spark Checkbox on hover or selection */}
         <button
           type="button"
-          aria-label={isChecked ? 'Deselect conversation' : 'Select conversation'}
+          aria-label={isChecked ? t.list.deselectConversation : t.list.selectConversation}
           onClick={ev => {
             ev.stopPropagation()
             onToggleSelectId(thread.id)
@@ -179,7 +173,7 @@ export function MessageListPane({
 
             {/* Timestamp (fades out on hover to make room for Quick Actions) */}
             <span className="text-muted-foreground ml-auto shrink-0 font-mono text-[11px] transition-opacity duration-100 group-hover:opacity-0">
-              {formatThreadTime(thread.latestMessage.date)}
+              {formatThreadTimestamp(thread.latestMessage.date, locale)}
             </span>
           </div>
 
@@ -204,7 +198,7 @@ export function MessageListPane({
               )}
               {thread.sentByUsers[0] && (
                 <Badge variant="outline" className="text-[10px]">
-                  Replied by {thread.sentByUsers[0]}
+                  {t.list.repliedBy(thread.sentByUsers[0])}
                 </Badge>
               )}
             </div>
@@ -217,16 +211,16 @@ export function MessageListPane({
           className="border-border bg-popover/95 pointer-events-none absolute top-2 right-2.5 flex items-center gap-0.5 rounded-lg border p-0.5 opacity-0 shadow-md backdrop-blur-xs transition-opacity duration-100 group-hover:pointer-events-auto group-hover:opacity-100">
           <button
             type="button"
-            title="Done / Archive (E)"
-            aria-label="Mark Done"
+            title={t.list.doneArchiveShortcut}
+            aria-label={t.list.markDoneAria}
             onClick={() => onArchiveThread(thread)}
             className="text-muted-foreground cursor-pointer rounded-md p-1.5 transition-colors hover:bg-emerald-500/15 hover:text-emerald-500">
             <CheckCheck className="size-3.5" />
           </button>
           <button
             type="button"
-            title={thread.isStarred ? 'Unpin (S)' : 'Pin to top (S)'}
-            aria-label="Toggle Pin"
+            title={thread.isStarred ? t.list.unpinShortcut : t.list.pinShortcut}
+            aria-label={t.list.togglePinAria}
             onClick={() => onTogglePinThread(thread)}
             className={cn(
               'cursor-pointer rounded-md p-1.5 transition-colors hover:bg-amber-500/15 hover:text-amber-500',
@@ -236,16 +230,16 @@ export function MessageListPane({
           </button>
           <button
             type="button"
-            title={isUnread ? 'Mark as Read (U)' : 'Mark as Unread (U)'}
-            aria-label="Toggle Read"
+            title={isUnread ? t.list.markReadShortcut : t.list.markUnreadShortcut}
+            aria-label={t.list.toggleReadAria}
             onClick={() => onToggleReadThread(thread)}
             className="text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer rounded-md p-1.5 transition-colors">
             {isUnread ? <MailOpen className="size-3.5" /> : <Mail className="size-3.5" />}
           </button>
           <button
             type="button"
-            title="Move to Trash"
-            aria-label="Trash"
+            title={t.list.moveToTrash}
+            aria-label={t.list.bulkTrash}
             onClick={() => onTrashThread(thread)}
             className="text-muted-foreground hover:bg-destructive/15 hover:text-destructive cursor-pointer rounded-md p-1.5 transition-colors">
             <Trash2 className="size-3.5" />
@@ -291,13 +285,13 @@ export function MessageListPane({
               ref={searchInputRef}
               value={searchQuery}
               onChange={e => onSearchChange(e.target.value)}
-              placeholder={`Search in ${title} (/ or ⌘K)…`}
+              placeholder={t.list.searchPlaceholder(title)}
               className="border-border/80 bg-background h-8 rounded-xl pr-7 pl-8 text-xs"
             />
             {searchQuery && (
               <button
                 type="button"
-                aria-label="Clear search"
+                aria-label={t.list.clearSearch}
                 onClick={() => onSearchChange('')}
                 className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded p-0.5">
                 <X className="size-3.5" />
@@ -308,8 +302,8 @@ export function MessageListPane({
           <div className="border-border bg-background flex items-center rounded-lg border p-0.5">
             <button
               type="button"
-              title="Split pane view (Spark)"
-              aria-label="Split pane view"
+              title={t.list.splitPaneTitle}
+              aria-label={t.list.splitPaneAria}
               onClick={() => onChangeReadingLayout('split')}
               className={cn(
                 'cursor-pointer rounded-md p-1 transition-colors',
@@ -319,8 +313,8 @@ export function MessageListPane({
             </button>
             <button
               type="button"
-              title="Full list view (Gmail)"
-              aria-label="Full list view"
+              title={t.list.fullListTitle}
+              aria-label={t.list.fullListAria}
               onClick={() => onChangeReadingLayout('list')}
               className={cn(
                 'cursor-pointer rounded-md p-1 transition-colors',
@@ -330,7 +324,7 @@ export function MessageListPane({
             </button>
           </div>
 
-          <Button variant="ghost" size="icon-sm" onClick={onSync} disabled={isSyncing} aria-label="Sync mailbox">
+          <Button variant="ghost" size="icon-sm" onClick={onSync} disabled={isSyncing} aria-label={t.list.syncMailboxAria}>
             <RefreshCw className={cn('size-3.5', isSyncing && 'animate-spin text-primary')} />
           </Button>
         </div>
@@ -339,9 +333,9 @@ export function MessageListPane({
         <div className="flex items-center gap-1.5 overflow-x-auto">
           {(
             [
-              {op: 'is:unread', label: 'Unread'},
-              {op: 'is:pinned', label: 'Pinned'},
-              {op: 'has:attachment', label: 'Attachments'},
+              {op: 'is:unread', label: t.folders.unread},
+              {op: 'is:pinned', label: t.folders.pinned},
+              {op: 'has:attachment', label: t.list.chipAttachments},
             ] as const
           ).map(({op, label}) => {
             const active = searchQuery.toLowerCase().includes(op)
@@ -358,7 +352,7 @@ export function MessageListPane({
               </button>
             )
           })}
-          <span className="text-muted-foreground ml-auto text-[11px]">{threads.length} threads</span>
+          <span className="text-muted-foreground ml-auto text-[11px]">{t.list.threadsCount(threads.length)}</span>
         </div>
       </div>
 
@@ -382,16 +376,14 @@ export function MessageListPane({
             <div className="border-border bg-card flex size-11 items-center justify-center rounded-2xl border text-emerald-500">
               <CheckCheck className="size-5" />
             </div>
-            <p className="text-foreground text-sm font-semibold">{searchQuery ? 'No matching conversations' : "You're all caught up — Inbox Zero"}</p>
-            <p className="text-muted-foreground max-w-xs text-xs">
-              {searchQuery ? 'Try clearing a filter chip or searching across another folder.' : 'Enjoy the calm, or press ⌘K to jump anywhere in Workflare.'}
-            </p>
+            <p className="text-foreground text-sm font-semibold">{searchQuery ? t.list.noMatchingTitle : t.list.inboxZeroTitle}</p>
+            <p className="text-muted-foreground max-w-xs text-xs">{searchQuery ? t.list.noMatchingDesc : t.list.inboxZeroDesc}</p>
           </div>
         ) : buckets ? (
           <>
-            {renderBucketSection('pinned', 'Pinned', <Pin className="size-3 text-amber-500" />, buckets.pinned)}
-            {renderBucketSection('unread', 'New & Unread', <Sparkles className="text-primary size-3" />, buckets.unread)}
-            {renderBucketSection('seen', 'Seen', <MailOpen className="size-3" />, buckets.seen)}
+            {renderBucketSection('pinned', t.list.bucketPinned, <Pin className="size-3 text-amber-500" />, buckets.pinned)}
+            {renderBucketSection('unread', t.list.bucketNewUnread, <Sparkles className="text-primary size-3" />, buckets.unread)}
+            {renderBucketSection('seen', t.list.bucketSeen, <MailOpen className="size-3" />, buckets.seen)}
           </>
         ) : (
           <div className="divide-border/50 divide-y">{threads.map(renderThreadRow)}</div>
@@ -401,27 +393,27 @@ export function MessageListPane({
       {/* Spark Floating Multi-Select Bulk Action Bar */}
       {hasSelection && (
         <div className="border-border bg-popover/95 absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full border px-3 py-1.5 shadow-xl backdrop-blur-md">
-          <span className="text-primary px-1.5 text-xs font-semibold">{selectedIds.size} selected</span>
+          <span className="text-primary px-1.5 text-xs font-semibold">{t.list.selectedCount(selectedIds.size)}</span>
           <div className="bg-border mx-1 h-4 w-px" />
           <Button variant="ghost" size="sm" onClick={() => onBulkAction('archive')} className="h-7 px-2 text-xs">
             <CheckCheck className="size-3.5 text-emerald-500" />
-            <span>Done</span>
+            <span>{t.list.bulkDone}</span>
           </Button>
           <Button variant="ghost" size="sm" onClick={() => onBulkAction('star')} className="h-7 px-2 text-xs">
             <Pin className="size-3.5 text-amber-500" />
-            <span>Pin</span>
+            <span>{t.list.bulkPin}</span>
           </Button>
           <Button variant="ghost" size="sm" onClick={() => onBulkAction('markRead')} className="h-7 px-2 text-xs">
             <MailOpen className="size-3.5" />
-            <span>Read</span>
+            <span>{t.list.bulkRead}</span>
           </Button>
           <Button variant="ghost" size="sm" onClick={() => onBulkAction('trash')} className="text-destructive hover:text-destructive h-7 px-2 text-xs">
             <Trash2 className="size-3.5" />
-            <span>Trash</span>
+            <span>{t.list.bulkTrash}</span>
           </Button>
           <button
             type="button"
-            aria-label="Clear selection"
+            aria-label={t.list.clearSelectionAria}
             onClick={onClearSelection}
             className="text-muted-foreground hover:bg-accent hover:text-foreground ml-1 cursor-pointer rounded-full p-1">
             <X className="size-3.5" />

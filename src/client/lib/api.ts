@@ -1,5 +1,21 @@
-import type {AppError} from '@/shared/result'
-import type {AccountFoldersResponse, MessageDetail, MessagesListResponse, MutateMessageInput, SendMailInput, SessionInfo} from '@/shared/types'
+import {hc} from 'hono/client'
+
+import type {AppError, Result} from '@/shared/result'
+import type {
+  AccountFoldersResponse,
+  CalendarEventItem,
+  CalendarEventsListResponse,
+  ContactItem,
+  ContactsListResponse,
+  MessageDetail,
+  MessagesListResponse,
+  MutateMessageInput,
+  SendMailInput,
+  SessionInfo,
+  UpsertCalendarEventInput,
+  UpsertContactInput,
+} from '@/shared/types'
+import type {ApiAppType} from '@/worker/index'
 
 let activeDevUserOverride: string | undefined
 
@@ -11,27 +27,31 @@ export function getDevUserOverride(): string | undefined {
   return activeDevUserOverride
 }
 
-async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const headers = new Headers(init?.headers)
-  if (activeDevUserOverride) {
-    headers.set('x-dev-user', activeDevUserOverride)
-  }
+const rpcClient = hc<ApiAppType>('/', {
+  headers: (): Record<string, string> => (activeDevUserOverride ? {'x-dev-user': activeDevUserOverride} : {}),
+})
 
-  const res = await fetch(path, {...init, headers})
-  const json = (await res.json()) as {ok: boolean; data?: T; error?: AppError}
-  if (!res.ok || !json.ok || json.data === undefined) {
-    throw new Error(json.error?.message ?? `Request failed (${res.status})`)
+async function unwrapRpcResponse<T>(responsePromise: Promise<{ok: boolean; status: number; json: () => Promise<Result<T, AppError>>}>): Promise<T> {
+  const res = await responsePromise
+  const payload = await res.json()
+  if (!res.ok || !payload.ok) {
+    const message = !payload.ok ? payload.error.message : `Request failed (${res.status})`
+    throw new Error(message)
   }
-  return json.data
+  return payload.data
 }
 
 export function fetchSession(): Promise<SessionInfo> {
-  return apiFetch<SessionInfo>('/api/session')
+  return unwrapRpcResponse(rpcClient.api.session.$get())
 }
 
 export function fetchAccountFolders(accountEmail: string, forceSync = false): Promise<AccountFoldersResponse> {
-  const qs = forceSync ? '?sync=true' : ''
-  return apiFetch<AccountFoldersResponse>(`/api/accounts/${encodeURIComponent(accountEmail)}/folders${qs}`)
+  return unwrapRpcResponse(
+    rpcClient.api.accounts[':account'].folders.$get({
+      param: {account: encodeURIComponent(accountEmail)},
+      query: forceSync ? {sync: 'true'} : {},
+    }),
+  )
 }
 
 export function fetchMessages(params: {
@@ -40,46 +60,114 @@ export function fetchMessages(params: {
   q?: string
   starredOnly?: boolean
   unreadOnly?: boolean
+  limit?: number
   sync?: boolean
 }): Promise<MessagesListResponse> {
-  const sp = new URLSearchParams({
-    account: params.account,
-    folder: params.folder,
-    ...(params.q ? {q: params.q} : {}),
-    ...(params.starredOnly ? {starredOnly: 'true'} : {}),
-    ...(params.unreadOnly ? {unreadOnly: 'true'} : {}),
-    ...(params.sync ? {sync: 'true'} : {}),
-  })
-  return apiFetch<MessagesListResponse>(`/api/messages?${sp.toString()}`)
+  return unwrapRpcResponse(
+    rpcClient.api.messages.$get({
+      query: {
+        account: params.account,
+        folder: params.folder,
+        limit: String(params.limit ?? 100),
+        starredOnly: params.starredOnly ? 'true' : 'false',
+        unreadOnly: params.unreadOnly ? 'true' : 'false',
+        ...(params.q ? {q: params.q} : {}),
+        ...(params.sync ? {sync: 'true'} : {}),
+      },
+    }),
+  )
 }
 
 export function fetchMessageDetail(accountEmail: string, folder: string, uid: number): Promise<MessageDetail> {
-  const sp = new URLSearchParams({folder})
-  return apiFetch<MessageDetail>(`/api/accounts/${encodeURIComponent(accountEmail)}/messages/${uid}?${sp.toString()}`)
+  return unwrapRpcResponse(
+    rpcClient.api.accounts[':account'].messages[':uid'].$get({
+      param: {account: encodeURIComponent(accountEmail), uid: String(uid)},
+      query: {folder},
+    }),
+  )
 }
 
 export function triggerAccountSync(accountEmail: string, folder: string): Promise<{syncedAt: number}> {
-  return apiFetch<{syncedAt: number}>(`/api/accounts/${encodeURIComponent(accountEmail)}/sync`, {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({folder}),
-  })
+  return unwrapRpcResponse(
+    rpcClient.api.accounts[':account'].sync.$post({
+      param: {account: encodeURIComponent(accountEmail)},
+      json: {folder},
+    }),
+  )
 }
 
 export function mutateAccountMessages(accountEmail: string, input: MutateMessageInput): Promise<{updated: number}> {
-  return apiFetch<{updated: number}>(`/api/accounts/${encodeURIComponent(accountEmail)}/mutate`, {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(input),
-  })
+  return unwrapRpcResponse(
+    rpcClient.api.accounts[':account'].mutate.$post({
+      param: {account: encodeURIComponent(accountEmail)},
+      json: input,
+    }),
+  )
 }
 
 export function sendOutboundMail(input: SendMailInput): Promise<{messageId: string}> {
-  return apiFetch<{messageId: string}>('/api/send', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(input),
-  })
+  return unwrapRpcResponse(
+    rpcClient.api.send.$post({
+      json: input,
+    }),
+  )
+}
+
+export function fetchContacts(params: {account: string; q?: string; sync?: boolean}): Promise<ContactsListResponse> {
+  return unwrapRpcResponse(
+    rpcClient.api.contacts.$get({
+      query: {
+        account: params.account,
+        ...(params.q ? {q: params.q} : {}),
+        ...(params.sync ? {sync: 'true'} : {}),
+      },
+    }),
+  )
+}
+
+export function saveContact(input: UpsertContactInput): Promise<{contact?: ContactItem}> {
+  return unwrapRpcResponse(
+    rpcClient.api.contacts.$post({
+      json: input,
+    }),
+  )
+}
+
+export function removeContact(accountEmail: string, href: string, etag?: string): Promise<{deleted: true}> {
+  return unwrapRpcResponse(
+    rpcClient.api.accounts[':account'].contacts.$delete({
+      param: {account: encodeURIComponent(accountEmail)},
+      query: {href, ...(etag ? {etag} : {})},
+    }),
+  )
+}
+
+export function fetchCalendarEvents(params: {account: string; sync?: boolean}): Promise<CalendarEventsListResponse> {
+  return unwrapRpcResponse(
+    rpcClient.api.calendar.events.$get({
+      query: {
+        account: params.account,
+        ...(params.sync ? {sync: 'true'} : {}),
+      },
+    }),
+  )
+}
+
+export function saveCalendarEvent(input: UpsertCalendarEventInput): Promise<{event?: CalendarEventItem}> {
+  return unwrapRpcResponse(
+    rpcClient.api.calendar.events.$post({
+      json: input,
+    }),
+  )
+}
+
+export function removeCalendarEvent(accountEmail: string, href: string, etag?: string): Promise<{deleted: true}> {
+  return unwrapRpcResponse(
+    rpcClient.api.accounts[':account'].calendar.events.$delete({
+      param: {account: encodeURIComponent(accountEmail)},
+      query: {href, ...(etag ? {etag} : {})},
+    }),
+  )
 }
 
 export function buildAttachmentDownloadUrl(accountEmail: string, folder: string, uid: number, index: number): string {

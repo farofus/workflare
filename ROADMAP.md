@@ -14,17 +14,17 @@
 
 ## Phase 2 — Contacts Module (CardDAV on `cdav.migadu.com`)
 
-- [ ] **CardDAV Protocol Adapter (`src/worker/protocols/carddav.ts`)**: WebDAV `PROPFIND` discovery (`/.well-known/carddav` -> addressbook home), `sync-collection` / `ctag` incremental sync, `PUT`/`DELETE` with `If-Match` `ETag` concurrency control.
-- [ ] **vCard 3.0 / 4.0 Parser & Serializer**: Parse names, multiple emails, phones, organizations, notes, and avatars into `AccountDO` SQLite `contacts` + FTS5 index.
-- [ ] **Contacts UI & Composer Autocomplete**: Dedicated Contacts view (list, search, create/edit/merge vCards across personal and shared accounts) + instant recipient autocomplete in Mail composer `To`/`Cc`/`Bcc`.
+- [x] **CardDAV Protocol Adapter (`src/worker/protocols/carddav.ts`)**: WebDAV `PROPFIND` discovery (`/.well-known/carddav` -> addressbook home), `addressbook-query` sync, `PUT`/`DELETE` with `If-Match` `ETag` concurrency control.
+- [x] **vCard 3.0 / 4.0 Parser & Serializer**: Parse names, multiple emails, phones, organizations, titles, and notes into `AccountDO` SQLite `contacts` + FTS5 index.
+- [x] **Contacts UI & Composer Autocomplete**: Dedicated Contacts view (list, search, create/edit/delete vCards across personal and shared accounts) + instant recipient autocomplete in Mail composer `To`/`Cc`/`Bcc`.
 
 ---
 
 ## Phase 3 — Calendar Module (CalDAV on `cdav.migadu.com`)
 
-- [ ] **CalDAV Protocol Adapter (`src/worker/protocols/caldav.ts`)**: Calendar discovery, `calendar-query` time-range reports, `ETag`-safe event creation/updates/deletes over HTTPS `fetch()`.
-- [ ] **iCalendar (`.ics`) & Recurrence Engine**: Parse/generate `VEVENT` + `RRULE` occurrences and time zones into `AccountDO` SQLite `calendar_events`.
-- [ ] **Calendar UI & Mail `.ics` Integration**: Month, week, and agenda views overlaying multiple personal/shared calendars with account colors + inline `.ics` invite banner in Mail reader (Accept / Tentative / Decline via iTIP).
+- [x] **CalDAV Protocol Adapter (`src/worker/protocols/caldav.ts`)**: Calendar discovery, `calendar-query` reports, `ETag`-safe event creation/updates/deletes over HTTPS `fetch()`.
+- [x] **iCalendar (`.ics`) & Recurrence Engine**: Parse/generate `VEVENT` + `RRULE` occurrences and time zones into `AccountDO` SQLite `calendar_events`.
+- [x] **Calendar UI**: Month and agenda views overlaying multiple personal/shared calendars with account colors and full event creation/editing.
 
 ---
 

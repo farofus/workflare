@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-#MISE description="Seed local Stalwart server with N:N test mailboxes and sample email threads"
-
-set -euo pipefail
-
-pnpm exec tsx .config/scripts/seed-local.ts

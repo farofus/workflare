@@ -1,6 +1,6 @@
 import {z} from 'zod'
 
-import type {AccessibleAccountSummary, AccountRole} from '@/shared/config'
+import type {AccessibleAccountSummary, AccountRole, SupportedLocale} from '@/shared/config'
 
 export interface MailAddress {
   name?: string
@@ -58,6 +58,7 @@ export interface MessageDetail extends MessageSummary {
 export interface SessionInfo {
   userEmail: string
   authMode: 'cloudflare-access' | 'dev-bypass'
+  defaultLocale?: SupportedLocale
   devSwitchableUsers?: string[]
   accounts: AccessibleAccountSummary[]
 }
@@ -125,3 +126,7 @@ export type RealtimeEvent =
   | {type: 'mailbox_synced'; accountEmail: string; folder: string; ts: number}
   | {type: 'messages_mutated'; accountEmail: string; folder: string; action: string; uids: number[]; actor: string; ts: number}
   | {type: 'message_sent'; accountEmail: string; subject: string; actor: string; ts: number}
+  | {type: 'contacts_updated'; accountEmail: string; ts: number}
+  | {type: 'calendar_updated'; accountEmail: string; ts: number}
+
+export * from '@/shared/dav-types'

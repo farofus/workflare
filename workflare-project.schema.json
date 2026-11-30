@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+    },
+    "accountId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "customDomain": {
+      "type": "string",
+      "minLength": 1
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "minLength": 1
+          },
+          "customDomain": {
+            "type": "boolean"
+          },
+          "zoneName": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["pattern"],
+        "additionalProperties": false
+      }
+    },
+    "workersDev": {
+      "default": false,
+      "type": "boolean"
+    },
+    "previewUrls": {
+      "default": false,
+      "type": "boolean"
+    },
+    "compatibilityDate": {
+      "default": "2026-11-27",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "observability": {
+      "default": true,
+      "type": "boolean"
+    },
+    "access": {
+      "type": "object",
+      "properties": {
+        "teamDomain": {
+          "type": "string",
+          "minLength": 1
+        },
+        "aud": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["teamDomain", "aud"],
+      "additionalProperties": false
+    },
+    "configFile": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": ["name", "workersDev", "previewUrls", "compatibilityDate", "observability"],
+  "additionalProperties": false
+}

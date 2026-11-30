@@ -16,8 +16,8 @@ Unlike self-hosted mail servers or Cloudflare Email Routing silos that lock data
 
 ```mermaid
 flowchart LR
-  User["User Browser (React 19 + Base UI)"] -->|"HTTPS / WSS"| Access["Cloudflare Access (Zero Trust)"]
-  Access -->|"Cf-Access-Jwt-Assertion"| Worker["Workflare Worker (JWT + N:N ACL)"]
+  User["User Browser (React 19 + TanStack Router/Query)"] -->|"HTTPS (Hono RPC) / WSS"| Access["Cloudflare Access (Zero Trust)"]
+  Access -->|"Cf-Access-Jwt-Assertion"| Worker["Workflare Worker (Hono + JWT + N:N ACL)"]
   Worker -->|"Account RPC / WS"| DO1["AccountDO (alice@domain.com + SQLite/FTS5)"]
   Worker -->|"Account RPC / WS"| DO2["AccountDO (hello@domain.com + SQLite/FTS5)"]
   DO1 <-->|"IMAPS :993 / SMTPS :465"| MigaduMail["imap/smtp.migadu.com"]

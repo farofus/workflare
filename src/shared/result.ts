@@ -6,6 +6,7 @@ export type ErrorCode =
   | 'CONFIG_ERROR'
   | 'IMAP_ERROR'
   | 'SMTP_ERROR'
+  | 'DAV_ERROR'
   | 'STORAGE_ERROR'
   | 'INTERNAL_ERROR'
 
@@ -42,6 +43,7 @@ export function statusForError(code: ErrorCode): 400 | 401 | 403 | 404 | 500 | 5
       return 404
     case 'IMAP_ERROR':
     case 'SMTP_ERROR':
+    case 'DAV_ERROR':
       return 502
     case 'CONFIG_ERROR':
     case 'STORAGE_ERROR':
