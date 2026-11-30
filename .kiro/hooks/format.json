@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "format-on-edit",
+      "description": "Formats and lints the file just edited by the agent (mirrors Claude and Codex PostToolUse).",
+      "trigger": "PostFileSave",
+      "matcher": "\\.(js|ts|cjs|mjs|jsx|tsx|json|jsonc|css)$",
+      "action": {
+        "type": "command",
+        "command": "bash .kiro/hooks/format.sh"
+      }
+    }
+  ]
+}

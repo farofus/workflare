@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="Run Workflare Vite + Worker dev server on WORKFLARE_PORT"
+
+set -euo pipefail
+
+mise run devx:vars
+exec vite dev --port "${WORKFLARE_PORT:-3120}" "$@"

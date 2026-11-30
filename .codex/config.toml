@@ -1,0 +1,42 @@
+# Project-scoped Codex CLI config — versioned mirror of .claude/settings.json.
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+network_access = true
+
+[mcp_servers.cloudflare]
+url = "https://bindings.mcp.cloudflare.com/sse"
+
+[mcp_servers.opentofu]
+command = "pnpm"
+args = ["dlx", "@opentofu/opentofu-mcp-server"]
+
+[mcp_servers.docker]
+command = "pnpm"
+args = ["dlx", "@modelcontextprotocol/server-docker"]
+
+[mcp_servers.shadcn]
+command = "pnpm"
+args = ["dlx", "@jpisnice/shadcn-ui-mcp-server@latest"]
+
+[mcp_servers.tailwindcss]
+command = "pnpm"
+args = ["dlx", "tailwindcss-mcp-server"]
+
+[mcp_servers.playwright]
+command = "pnpm"
+args = ["dlx", "@playwright/mcp@latest"]
+
+[mcp_servers.github]
+command = "bash"
+args = [".agents/mcp/github.sh"]
+env_vars = ["GITHUB_TOKEN"]
+
+[[hooks.PostToolUse]]
+matcher = "apply_patch"
+
+[[hooks.PostToolUse.hooks]]
+type = "command"
+command = 'bash "$(git rev-parse --show-toplevel)/.codex/hooks/format.sh"'
+timeout = 60

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Alias for Antigravity CLI (mise installs the binary as `antigravity`).
+
+set -euo pipefail
+
+exec antigravity "$@"

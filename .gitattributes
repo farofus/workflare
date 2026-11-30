@@ -1,0 +1,17 @@
+* text=auto
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
+*.gz binary
+*.zip binary
+
+*.generated.ts linguist-generated
+workflare-config.schema.json linguist-generated
+pnpm-lock.yaml linguist-generated
+mise.lock linguist-generated

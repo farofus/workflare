@@ -1,0 +1,43 @@
+# Minimal local-only Stalwart configuration for Workflare development & integration testing.
+# Plaintext IMAP (143), SMTP Submission (587), and HTTP/WebDAV/JMAP (8080) inside Docker.
+
+[server.listener.imap]
+bind = ["[::]:143"]
+protocol = "imap"
+
+[server.listener.submission]
+bind = ["[::]:587"]
+protocol = "smtp"
+
+[server.listener.http]
+bind = ["[::]:8080"]
+protocol = "http"
+
+[storage]
+data = "rocksdb"
+fts = "rocksdb"
+blob = "rocksdb"
+lookup = "rocksdb"
+directory = "internal"
+
+[store.rocksdb]
+type = "rocksdb"
+path = "/opt/stalwart/data"
+compression = "lz4"
+
+[directory.internal]
+type = "internal"
+store = "rocksdb"
+
+[session.auth]
+mechanisms = ["plain", "login"]
+directory = "internal"
+allow-plain-text = true
+
+[session.rcpt]
+directory = "internal"
+relay = true
+
+[authentication.fallback-admin]
+user = "admin"
+secret = "workflare-local-admin-0001" # gitleaks:allow — dummy local test secret

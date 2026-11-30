@@ -1,0 +1,51 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 160,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": false,
+  "singleQuote": true,
+  "trailingComma": "all",
+  "bracketSpacing": false,
+  "bracketSameLine": true,
+  "arrowParens": "avoid",
+  "sortTailwindcss": true,
+  "sortPackageJson": true,
+  "sortImports": {
+    "customGroups": [
+      {"groupName": "react", "elementNamePattern": ["react", "react*", "react/**"]},
+      {"groupName": "alias", "elementNamePattern": ["@/**"]}
+    ],
+    "groups": ["builtin", "react", "external", "alias", ["parent", "sibling", "index"]],
+    "newlinesBetween": true,
+    "ignoreCase": true
+  },
+  "ignorePatterns": [
+    "**/*.toml",
+    "node_modules",
+    ".pnpm-store",
+    "dist",
+    ".wrangler",
+    "coverage",
+    ".cache",
+    ".tmp",
+    "*.log",
+    "*.local",
+    ".terraform",
+    "**/.terraform/**",
+    "*.tfstate",
+    "*.tfstate.*",
+    "pnpm-lock.yaml",
+    ".vscode/*",
+    ".DS_Store",
+    ".env",
+    ".env.*",
+    "mise.local.toml",
+    "*.md",
+    "**/*.md",
+    "docs/",
+    "worker-configuration.d.ts",
+    "workflare-config.schema.json",
+    "*.generated.ts"
+  ]
+}

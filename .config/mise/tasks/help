@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+#MISE description="Show primary workflows; pass --all for every task"
+
+set -euo pipefail
+
+case "${1:-}" in
+--all | -a) exec mise tasks ls --all ;;
+esac
+
+cat <<'EOF'
+Workflare — primary workflows
+
+Environment
+  mise run prepare                         Converge deps, hooks, Worker types, and metadata
+  mise run doctor                          Read-only diagnostics of tools, Docker, and config
+  mise run dev                             Start full local stack via Tilt (Stalwart + seed + app)
+  mise run devx:serve                      Start Vite + Worker directly on :3120 (e.g. against Migadu)
+  mise run devx:seed                       Seed local Stalwart server with N:N test mailboxes
+
+Quality
+  mise run check                           Full CI checks (no autofix)
+  mise run lint                            Format + lint autofix + typecheck
+  mise run test                            Run Vitest suite
+  mise run build                           Build production SPA + Worker bundle
+
+Maintenance
+  mise run upgrade                         Upgrade mise toolchain + minor/patch JS deps
+  mise run upgrade:major                   Interactive major JS dependency upgrade
+  mise run update:metadata                 Sync VERSION + regenerate workflare-config.schema.json
+
+Infrastructure (sysadmin)
+  mise run //sysadmin:tofu:validate        Validate OpenTofu HCL offline
+  mise run //sysadmin:tofu:plan prod       Read-only OpenTofu plan (agents NEVER run tofu apply)
+
+Discovery
+  mise tasks                               List root tasks
+  mise run help --all                      List all tasks including sysadmin module
+EOF

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Validate GitHub Actions workflows (actionlint)"
+
+set -euo pipefail
+
+actionlint .github/workflows/*.yml

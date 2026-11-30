@@ -1,0 +1,41 @@
+pre-push:
+  scripts:
+    'no-force-push':
+      runner: bash
+      use_stdin: true
+
+pre-commit:
+  parallel: false
+  commands:
+    format:
+      glob: '*.{js,ts,cjs,mjs,d.cts,d.mts,jsx,tsx,json,jsonc,css}'
+      exclude:
+        - '*.generated.ts'
+        - 'workflare-config.schema.json'
+        - '.vscode/*'
+      run: mise exec -- pnpm exec oxfmt {staged_files} && git add {staged_files}
+      fail_text: 'oxfmt formatting failed'
+    lint:
+      glob: '*.{ts,mts,tsx}'
+      exclude:
+        - '*.d.ts'
+        - '*.generated.ts'
+      run: mise exec -- pnpm exec oxlint --deny-warnings --fix {staged_files} && git add {staged_files}
+      fail_text: 'oxlint found errors'
+    typecheck:
+      glob: '*.{ts,tsx}'
+      run: mise exec -- pnpm exec tsc --noEmit
+      fail_text: 'TypeScript check failed'
+    gitleaks:
+      priority: 5
+      run: mise exec -- gitleaks git --staged --no-banner --redact --config .gitleaks.toml
+      fail_text: 'gitleaks detected secrets in staged files'
+
+commit-msg:
+  commands:
+    conventional:
+      run: |
+        grep -qE '^([^[:alnum:][:space:]]+ )?((feat|fix|refactor|style|chore|docs|test|perf|ci|security|deprecation)(\(.+\))?!?: .+|Initial commit$)' {1} || {
+          echo "✖ commit message must follow Conventional Commits (e.g. '✨ feat(mail): ...' or 'feat: ...')"
+          exit 1
+        }

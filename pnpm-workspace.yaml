@@ -1,0 +1,10 @@
+supportedArchitectures:
+  os: [darwin, linux, current]
+  cpu: [x64, arm64]
+
+trustLockfile: true
+dangerouslyAllowAllBuilds: true
+autoInstallPeers: true
+
+# Minimum release age in minutes (24h) to mitigate supply-chain attacks, mirrored in .ncurc.cjs.
+minimumReleaseAge: 1440

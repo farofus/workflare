@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Audit production dependencies for known vulnerabilities (pnpm audit --prod)"
+
+set -euo pipefail
+
+pnpm audit --prod

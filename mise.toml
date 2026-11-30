@@ -1,0 +1,86 @@
+monorepo_root = true
+
+[monorepo]
+config_roots = [
+  "sysadmin",
+]
+
+[env]
+MISE_EXPERIMENTAL = 1
+
+GIT_COMMIT_LANG = "en"
+
+_.path = [
+  '{{ config_root }}/.config/bin',
+  '{{ config_root }}/node_modules/.bin',
+  './node_modules/.bin',
+]
+
+NODE_ENV = "development"
+DEV_IP = "127.0.0.1"
+DEV_RDN = "localhost"
+
+WORKFLARE_ENV = "development"
+WORKFLARE_STAGE = "dev"
+WORKFLARE_PORT = "3120"
+WORKFLARE_ENDPOINT = """{{ "http://" ~ env.DEV_RDN ~ ":" ~ env.WORKFLARE_PORT }}"""
+
+# Local Stalwart testbed (IMAP / SMTP / CalDAV / CardDAV via Tilt / Docker Compose)
+STALWART_IMAP_PORT = "3143"
+STALWART_SMTP_PORT = "3587"
+STALWART_HTTP_PORT = "3880"
+STALWART_HTTP_ENDPOINT = """{{ "http://" ~ env.DEV_IP ~ ":" ~ env.STALWART_HTTP_PORT }}"""
+STALWART_ADMIN_USER = "admin"
+STALWART_ADMIN_SECRET = "workflare-local-admin-0001" # gitleaks:allow
+
+# Simulated Cloudflare Access user in local development ONLY (disabled whenever CF_ACCESS_AUD is set)
+DEV_ACCESS_EMAIL = "alice@workflare.test"
+
+# Default local WORKFLARE_CONFIG pointing at local Docker Stalwart; override in mise.local.toml for real Migadu
+WORKFLARE_CONFIG = '{"servers":{"local":{"imap":{"host":"127.0.0.1","port":3143,"tls":false},"smtp":{"host":"127.0.0.1","port":3587,"tls":false},"dav":{"url":"http://127.0.0.1:3880"}}},"accounts":{"alice@workflare.test":{"server":"local","password":"alice-dev-password-0001","displayName":"Alice Morgan","color":"#e06d53","identities":[{"email":"me@workflare.test","displayName":"Alice (Personal)"}]},"hello@workflare.test":{"server":"local","password":"hello-dev-password-0001","displayName":"Support Team","color":"#3b82f6","identities":[]},"billing@workflare.test":{"server":"local","password":"billing-dev-password-0001","displayName":"Billing & Invoices","color":"#10b981","identities":[]},"bob@workflare.test":{"server":"local","password":"bob-dev-password-0001","displayName":"Bob Chen","color":"#8b5cf6","identities":[]}},"users":{"alice@workflare.test":{"alice@workflare.test":"admin","hello@workflare.test":"admin","billing@workflare.test":"viewer"},"bob@workflare.test":{"bob@workflare.test":"admin","hello@workflare.test":"member","billing@workflare.test":"admin"}}}' # gitleaks:allow
+
+# Cloud credentials — override in mise.local.toml (gitignored)
+AWS_REGION = "{{ env.AWS_REGION | default(value='us-east-2') }}"
+AWS_DEFAULT_REGION = "{{ env.AWS_DEFAULT_REGION | default(value='us-east-2') }}"
+CLOUDFLARE_ACCOUNT_ID = "{{ env.CLOUDFLARE_ACCOUNT_ID | default(value='...') }}"
+CLOUDFLARE_API_TOKEN = "{{ env.CLOUDFLARE_API_TOKEN | default(value='...') }}"
+
+[tools]
+node = "26"
+pnpm = '12'
+lefthook = '2'
+
+'aqua:tilt-dev/tilt' = '0'
+opentofu = '1'
+cloudflared = 'latest'
+
+# Modern CLIs for tasks and agents
+fd = "10"
+jq = '1'
+rclone = '1'
+'aqua:chmln/sd' = '1'
+ripgrep = "15"
+watchexec = "2"
+yq = '4'
+xh = '0'
+
+# Cloud & Git CLIs
+awscli = '2'
+gh = '2'
+
+# AI Agents (CLI)
+codex = '0'
+'aqua:google-antigravity/antigravity-cli' = '1'
+'aqua:anthropics/claude-code' = '2'
+
+# Shell/workflow lint & secret scanning
+shellcheck = '0'
+shfmt = '3'
+actionlint = '1'
+gitleaks = '8'
+
+[settings]
+experimental = true
+lockfile = true
+auto_install = true
+env_shell_expand = false

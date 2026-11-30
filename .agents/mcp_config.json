@@ -1,0 +1,31 @@
+{
+  "mcpServers": {
+    "cloudflare": {
+      "serverUrl": "https://bindings.mcp.cloudflare.com/sse"
+    },
+    "opentofu": {
+      "command": "pnpm",
+      "args": ["dlx", "@opentofu/opentofu-mcp-server"]
+    },
+    "docker": {
+      "command": "pnpm",
+      "args": ["dlx", "@modelcontextprotocol/server-docker"]
+    },
+    "shadcn": {
+      "command": "pnpm",
+      "args": ["dlx", "@jpisnice/shadcn-ui-mcp-server@latest"]
+    },
+    "tailwindcss": {
+      "command": "pnpm",
+      "args": ["dlx", "tailwindcss-mcp-server"]
+    },
+    "playwright": {
+      "command": "pnpm",
+      "args": ["dlx", "@playwright/mcp@latest"]
+    },
+    "github": {
+      "command": "bash",
+      "args": [".agents/mcp/github.sh"]
+    }
+  }
+}

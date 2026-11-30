@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Alias for docker compose
+
+set -euo pipefail
+
+exec docker compose "$@"

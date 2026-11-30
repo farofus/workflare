@@ -1,0 +1,50 @@
+{
+  "name": "workflare",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Multi-user IMAP, SMTP, CardDAV & CalDAV workspace on Cloudflare Workers + Zero Trust",
+  "type": "module",
+  "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@tanstack/react-query": "^5.108.4",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "date-fns": "^4.4.0",
+    "dompurify": "^3.5.0",
+    "es-toolkit": "^1.53.2",
+    "hono": "^4.13.23",
+    "imapflow": "^2.12.2",
+    "jose": "^6.2.18",
+    "lucide-react": "^1.83.0",
+    "nanoid": "^6.0.2",
+    "postal-mime": "^4.2.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.7.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.70.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "lefthook": "^2.2.4",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "tw-animate-css": "^1.4.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.169.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

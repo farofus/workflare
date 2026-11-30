@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+#MISE description="Prepare environment: deps, executable tasks, lefthook, Worker runtime types, and metadata (idempotent)"
+#MISE depends=["update:metadata"]
+
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
+cd "$ROOT_DIR"
+
+if [[ -z "${npm_lifecycle_event:-}" ]]; then
+  echo "📦 Installing dependencies (pnpm)..."
+  mise exec -- pnpm install
+fi
+
+echo "🔧 Ensuring +x on mise tasks and wrappers..."
+fd --type f --hidden --exclude node_modules --exclude .git \
+  --full-path '.config/mise/tasks/' \
+  --exec chmod +x {}
+
+if [[ -d sysadmin/.config/mise/tasks ]]; then
+  fd --type f --hidden --exclude node_modules --exclude .git \
+    --full-path 'sysadmin/.config/mise/tasks/' \
+    --exec chmod +x {}
+fi
+
+for script in .config/bin/* .claude/hooks/* .codex/hooks/* .kiro/hooks/*.sh .lefthook/pre-push/* .agents/mcp/*; do
+  [[ -f "$script" ]] && chmod +x "$script"
+done
+
+if [[ -d .git ]]; then
+  echo "🪝 Installing git hooks (lefthook)..."
+  mise exec -- lefthook install --reset-hooks-path
+fi
+
+echo "🌩️  Generating Cloudflare Worker runtime types..."
+mise exec -- pnpm exec wrangler types --strict-vars=false >/dev/null 2>&1 ||
+  echo "⚠️  wrangler types skipped (run 'pnpm install' first if missing)"
+
+if [[ ! -f mise.local.toml ]]; then
+  cp mise.local.toml.example mise.local.toml.sample.tmp
+  cat >mise.local.toml <<'EOF'
+[env]
+# Local overrides (gitignored — never committed).
+# Uncomment and fill in to test locally against real Migadu accounts, or keep commented to use local Docker Stalwart.
+
+# DEV_ACCESS_EMAIL = "you@gmail.com"
+# CLOUDFLARE_ACCOUNT_ID = "..."
+# CLOUDFLARE_API_TOKEN = "..."
+EOF
+  rm -f mise.local.toml.sample.tmp
+  echo "📝 Created mise.local.toml — customize credentials there when needed."
+fi
+
+echo "✅ Environment prepared!"
+echo "💊 Run 'mise run doctor' to inspect tools, ports, and configuration."

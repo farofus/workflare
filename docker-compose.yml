@@ -1,0 +1,20 @@
+# Local all-in-one mail + DAV test server (IMAP, SMTP, CalDAV, CardDAV).
+# Ports are offset (3143/3587/3880) to avoid colliding with system services.
+services:
+  stalwart:
+    image: stalwartlabs/stalwart:latest
+    ports:
+      - '3143:143'
+      - '3587:587'
+      - '3880:8080'
+    volumes:
+      - ./docker/stalwart/config.toml:/opt/stalwart/etc/config.toml:ro
+      - stalwart_data:/opt/stalwart/data
+    healthcheck:
+      test: ['CMD-SHELL', "bash -c '</dev/tcp/127.0.0.1/8080' 2>/dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  stalwart_data:

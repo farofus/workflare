@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="Run full autofix lint (format + static + types)"
+
+set -euo pipefail
+
+mise run lint:format
+mise run lint:static
+mise run lint:types

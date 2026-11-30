@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+#MISE description="⛔ BLOCKED. Infrastructure apply requires explicit human approval and manual execution."
+set -euo pipefail
+
+cat >&2 <<'MSG'
+⛔ `tofu apply` never runs via task or AI agent.
+
+Golden Rule: apply and destroy require explicit human review and execution:
+
+  1. mise run //sysadmin:tofu:plan prod     # inspect the ENTIRE diff
+  2. review the changes carefully
+  3. apply manually from your terminal with a saved plan:
+       cd sysadmin/tofu/workspace
+       tofu workspace select prod
+       tofu plan -out=tfplan
+       tofu apply tfplan
+MSG
+exit 1

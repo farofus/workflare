@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#MISE description="Upgrade mise toolchain and regenerate multi-platform mise.lock"
+
+set -euo pipefail
+
+mise self-update -y 2>/dev/null || true
+mise upgrade -y
+
+mise lock --platform "linux-x64,linux-arm64,linux-x64-musl,linux-arm64-musl,macos-arm64,macos-x64,windows-x64"

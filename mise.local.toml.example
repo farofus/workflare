@@ -1,0 +1,31 @@
+# Copy to `mise.local.toml` (gitignored) to test locally against real Migadu accounts!
+[env]
+DEV_ACCESS_EMAIL = 'you@gmail.com'
+
+WORKFLARE_CONFIG = '''
+{
+  "servers": {
+    "migadu": {
+      "imap": { "host": "imap.migadu.com", "port": 993, "tls": true },
+      "smtp": { "host": "smtp.migadu.com", "port": 465, "tls": true },
+      "dav": { "url": "https://cdav.migadu.com" }
+    }
+  },
+  "accounts": {
+    "you@yourdomain.com": {
+      "server": "migadu",
+      "password": "replace-with-migadu-mailbox-password",
+      "displayName": "Your Name",
+      "color": "#e06d53",
+      "identities": [
+        { "email": "hi@yourdomain.com", "displayName": "Your Name" }
+      ]
+    }
+  },
+  "users": {
+    "you@gmail.com": {
+      "you@yourdomain.com": "admin"
+    }
+  }
+}
+'''

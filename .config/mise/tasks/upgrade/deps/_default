@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Upgrade JS dependencies (minor/patch, non-breaking)"
+
+set -euo pipefail
+
+mise run upgrade:deps:js

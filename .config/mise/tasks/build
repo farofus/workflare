@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Build client assets and Cloudflare Worker bundle (vite build)"
+set -euo pipefail
+
+vite build

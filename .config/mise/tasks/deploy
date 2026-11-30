@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+#MISE description="Deploy Worker to Cloudflare (requires explicit WORKFLARE_ALLOW_DEPLOY=yes)"
+set -euo pipefail
+
+if [ "${WORKFLARE_ALLOW_DEPLOY:-}" != "yes" ]; then
+  echo "⛔ Production deploy requires explicit approval: WORKFLARE_ALLOW_DEPLOY=yes mise run deploy" >&2
+  exit 1
+fi
+
+mise run check
+mise run test
+mise run build
+wrangler deploy

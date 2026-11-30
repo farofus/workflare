@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Local pre-push guard against force-push or branch deletion on main/develop.
+
+zero=0000000000000000000000000000000000000000
+while read -r _local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in refs/heads/develop | refs/heads/main) ;; *) continue ;; esac
+  branch="${remote_ref#refs/heads/}"
+  [ "$remote_sha" = "$zero" ] && continue
+  if [ "$local_sha" = "$zero" ]; then
+    echo "✋ push blocked: deletion of $branch" >&2
+    exit 1
+  fi
+  if ! git cat-file -e "$remote_sha" 2>/dev/null ||
+    ! git merge-base --is-ancestor "$remote_sha" "$local_sha"; then
+    echo "✋ push blocked: non-fast-forward force push on $branch." >&2
+    exit 1
+  fi
+done

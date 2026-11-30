@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="Check TypeScript/JSON/CSS and shell formatting without modifying files"
+
+set -euo pipefail
+
+mise run check:format:ts
+mise run check:format:sh

@@ -1,0 +1,16 @@
+title = "Workflare Gitleaks config"
+
+[allowlist]
+description = "Safe development paths and lockfile hashes"
+
+paths = [
+  '''pnpm-lock\.yaml''',
+  '''mise\.lock''',
+  '''mise\.local\.toml\.example''',
+  '''\.terraform\.lock\.hcl''',
+]
+
+regexes = [
+  '''workflare-local-admin-0001''',
+  '''(alice|bob|hello|billing)-dev-password-0001''',
+]

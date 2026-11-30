@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="Upgrade JS dependencies (minor/patch via npm-check-updates)"
+
+set -euo pipefail
+
+mise exec -- pnpm dlx npm-check-updates --upgrade --configFilePath .ncurc.cjs
+mise exec -- pnpm install
+mise exec -- pnpm dedupe

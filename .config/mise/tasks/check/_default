@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+#MISE description="Run full read-only CI verification (format, static, types, secrets, vuln)"
+
+set -euo pipefail
+
+echo "🔍 Running full CI verification..."
+
+mise run check:format
+mise run check:static
+mise run check:types
+mise run check:secrets
+mise run check:vuln
+
+echo "✅ Full verification passed!"

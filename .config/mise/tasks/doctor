@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+#MISE description="Read-only environment diagnostics: toolchain, agent mirrors, dependencies, hooks, Docker, and config"
+
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+cd "$ROOT_DIR"
+
+echo "🩺 workflare — checking environment..."
+ERRORS=0
+
+fail() {
+  echo "❌ $1"
+  ERRORS=$((ERRORS + 1))
+}
+
+echo ""
+echo "🧰 Toolchain (mise):"
+for cmd in node pnpm lefthook tofu fd rg sd jq yq xh shellcheck shfmt actionlint gitleaks; do
+  if command -v "$cmd" >/dev/null 2>&1; then
+    echo "   ✅ $cmd"
+  else
+    fail "$cmd missing (run 'mise install')"
+  fi
+done
+if command -v tilt >/dev/null 2>&1; then
+  echo "   ✅ tilt"
+else
+  echo "   ⚠️  tilt missing — 'mise run dev' requires tilt"
+fi
+
+echo ""
+echo "🤖 Agent Configuration Mirrors:"
+for link in CLAUDE.md GEMINI.md .claude/skills .kiro/skills; do
+  if [[ -L "$link" ]] && [[ -e "$link" ]]; then
+    echo "   ✅ $link symlink intact"
+  else
+    fail "$link symlink broken or missing"
+  fi
+done
+for cfg in .claude/settings.json .codex/config.toml .codex/rules/default.rules .antigravity/settings.json .kiro/agents/workflare.json; do
+  if [[ -f "$cfg" ]]; then
+    echo "   ✅ $cfg"
+  else
+    fail "$cfg missing"
+  fi
+done
+
+echo ""
+echo "📦 Node Dependencies & Generated Types:"
+if [[ -d node_modules ]]; then
+  for bin in oxlint oxfmt vitest tsc vite wrangler; do
+    if [[ -x "node_modules/.bin/$bin" ]]; then
+      echo "   ✅ $bin"
+    else
+      fail "$bin missing — run 'mise run prepare'"
+    fi
+  done
+else
+  fail "node_modules missing — run 'mise run prepare'"
+fi
+if [[ -f worker-configuration.d.ts ]]; then
+  echo "   ✅ worker-configuration.d.ts"
+else
+  echo "   ⚠️  worker-configuration.d.ts missing — run 'mise run prepare'"
+fi
+if [[ -f workflare-config.schema.json ]]; then
+  echo "   ✅ workflare-config.schema.json"
+else
+  echo "   ⚠️  workflare-config.schema.json missing — run 'mise run update:metadata'"
+fi
+
+echo ""
+echo "🪝 Git Hooks & Executable Tasks:"
+if [[ -f .git/hooks/pre-commit ]] && grep -q lefthook .git/hooks/pre-commit 2>/dev/null; then
+  echo "   ✅ lefthook git hooks installed"
+else
+  echo "   ⚠️  lefthook git hooks missing — run 'mise run prepare'"
+fi
+
+NOT_EXEC=0
+while IFS= read -r task; do
+  if [[ ! -x "$task" ]]; then
+    NOT_EXEC=$((NOT_EXEC + 1))
+    echo "   ⚠️  missing +x: $task"
+  fi
+done < <(fd --type f --hidden --exclude node_modules --exclude .git --full-path '.config/mise/tasks/')
+if [[ "$NOT_EXEC" -eq 0 ]]; then
+  echo "   ✅ all mise tasks executable"
+else
+  echo "   ⚠️  $NOT_EXEC task(s) missing +x — run 'mise run prepare'"
+fi
+
+echo ""
+echo "🐳 Docker & Local Testbed:"
+if docker info >/dev/null 2>&1; then
+  echo "   ✅ Docker daemon running"
+else
+  echo "   ⚠️  Docker daemon not running (needed only for local Stalwart testbed)"
+fi
+
+echo ""
+echo "⚙️  WORKFLARE_CONFIG:"
+if [[ -n "${WORKFLARE_CONFIG:-}" ]] && printf '%s' "$WORKFLARE_CONFIG" | jq -e '.servers and .accounts and .users' >/dev/null 2>&1; then
+  ACCOUNT_COUNT=$(printf '%s' "$WORKFLARE_CONFIG" | jq '.accounts | length')
+  USER_COUNT=$(printf '%s' "$WORKFLARE_CONFIG" | jq '.users | length')
+  echo "   ✅ Valid JSON ($ACCOUNT_COUNT account(s), $USER_COUNT user(s))"
+else
+  fail "WORKFLARE_CONFIG missing or invalid JSON"
+fi
+
+echo ""
+if [[ "$ERRORS" -gt 0 ]]; then
+  echo "❌ $ERRORS blocking issue(s) found."
+  exit 1
+fi
+echo "✅ Environment healthy!"

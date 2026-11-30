@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+#MISE description="Upgrade JS dependencies across major versions (interactive unless --yes)"
+
+set -euo pipefail
+
+mode=(--interactive)
+if [[ "${1:-}" == "--yes" ]]; then mode=(--upgrade); fi
+
+mise exec -- pnpm dlx npm-check-updates "${mode[@]}" --target latest --configFilePath .ncurc.cjs
+mise exec -- pnpm install
+mise exec -- pnpm dedupe

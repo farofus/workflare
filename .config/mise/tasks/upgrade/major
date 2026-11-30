@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Interactive major JS dependency upgrade (breaking)"
+
+set -euo pipefail
+
+mise run upgrade:deps:js:major "$@"

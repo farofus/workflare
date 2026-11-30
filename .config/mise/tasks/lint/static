@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Autofix lint issues (oxlint --fix)"
+
+set -euo pipefail
+
+oxlint --fix .

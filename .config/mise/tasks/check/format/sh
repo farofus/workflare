@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+#MISE description="Check shell formatting (shfmt)"
+
+set -euo pipefail
+
+files=()
+while IFS= read -r f; do
+  if [[ -f "$f" ]]; then files+=("$f"); fi
+done < <(fd --type f --hidden --exclude node_modules --exclude .git --exclude .terraform --exclude dist --exclude .wrangler --exclude .tmp .)
+
+if [[ ${#files[@]} -eq 0 ]]; then exit 0; fi
+
+shell_files=()
+while IFS= read -r sf; do
+  [[ -n "$sf" ]] && shell_files+=("$sf")
+done < <(printf '%s\n' "${files[@]}" | xargs shfmt -f)
+
+if [[ ${#shell_files[@]} -gt 0 ]]; then
+  shfmt -i 2 -d "${shell_files[@]}"
+fi

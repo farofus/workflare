@@ -1,0 +1,157 @@
+# Execpolicy (Starlark) — destructive command guardrails mirroring .claude/settings.json and 002-no-destructive.md.
+
+prefix_rule(
+    pattern = ["git", "status"],
+    decision = "allow",
+    justification = "Read-only worktree inspection.",
+)
+
+prefix_rule(
+    pattern = ["git", "diff"],
+    decision = "allow",
+    justification = "Read-only diff inspection.",
+)
+
+prefix_rule(
+    pattern = ["git", "log"],
+    decision = "allow",
+    justification = "Read-only history inspection.",
+)
+
+prefix_rule(
+    pattern = ["git", "show"],
+    decision = "allow",
+    justification = "Read-only Git object inspection.",
+)
+
+prefix_rule(
+    pattern = ["git", "rev-parse"],
+    decision = "allow",
+    justification = "Read-only Git ref resolution.",
+)
+
+prefix_rule(
+    pattern = ["git", "symbolic-ref"],
+    decision = "allow",
+    justification = "Read-only branch inspection.",
+)
+
+prefix_rule(
+    pattern = ["git", "ls-files"],
+    decision = "allow",
+    justification = "Read-only tracked file listing.",
+)
+
+prefix_rule(
+    pattern = ["git", "grep"],
+    decision = "allow",
+    justification = "Read-only tracked file search.",
+)
+
+prefix_rule(
+    pattern = ["git", "commit"],
+    decision = "prompt",
+    justification = "Commits require explicit user request.",
+)
+
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "prompt",
+    justification = "Pushes require explicit user request.",
+)
+
+prefix_rule(
+    pattern = ["git", "clean"],
+    decision = "prompt",
+    justification = "Git clean may remove untracked files.",
+)
+
+prefix_rule(
+    pattern = ["git", "push", "--force"],
+    decision = "forbidden",
+    justification = "Force push rewrites remote history.",
+)
+
+prefix_rule(
+    pattern = ["git", "push", "-f"],
+    decision = "forbidden",
+    justification = "Force push rewrites remote history.",
+)
+
+prefix_rule(
+    pattern = ["git", "push", "--force-with-lease"],
+    decision = "forbidden",
+    justification = "Force push rewrites remote history.",
+)
+
+prefix_rule(
+    pattern = ["git", "commit", "--no-verify"],
+    decision = "forbidden",
+    justification = "Commits must run validation hooks.",
+)
+
+prefix_rule(
+    pattern = ["git", "commit", "--no-gpg-sign"],
+    decision = "forbidden",
+    justification = "Commits must preserve configured signing.",
+)
+
+prefix_rule(
+    pattern = ["git", "reset", "--hard"],
+    decision = "forbidden",
+    justification = "Discards local work without recovery.",
+)
+
+prefix_rule(
+    pattern = ["rm", "-rf", "/"],
+    decision = "forbidden",
+    justification = "Blocked destructive command.",
+)
+
+prefix_rule(
+    pattern = ["rm", "-rf", ".git"],
+    decision = "forbidden",
+    justification = "Blocked destructive command.",
+)
+
+prefix_rule(
+    pattern = ["docker", "system", "prune"],
+    decision = "forbidden",
+    justification = "Blocked destructive command.",
+)
+
+prefix_rule(
+    pattern = ["tofu"],
+    decision = "prompt",
+    justification = "OpenTofu commands require supervision unless read-only.",
+)
+
+prefix_rule(
+    pattern = ["terraform"],
+    decision = "prompt",
+    justification = "Use OpenTofu; infrastructure changes require human approval.",
+)
+
+prefix_rule(
+    pattern = ["tofu", "apply"],
+    decision = "forbidden",
+    justification = "Infrastructure apply requires human approval and supervision.",
+)
+
+prefix_rule(
+    pattern = ["tofu", "destroy"],
+    decision = "forbidden",
+    justification = "Infrastructure destroy requires human approval and supervision.",
+)
+
+prefix_rule(
+    pattern = ["terraform", "apply"],
+    decision = "forbidden",
+    justification = "Infrastructure apply requires human approval.",
+)
+
+prefix_rule(
+    pattern = ["terraform", "destroy"],
+    decision = "forbidden",
+    justification = "Infrastructure destroy requires human approval.",
+)

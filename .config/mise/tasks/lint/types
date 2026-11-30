@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Typecheck all TypeScript sources"
+
+set -euo pipefail
+
+tsc --noEmit

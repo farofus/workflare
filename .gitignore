@@ -1,0 +1,36 @@
+node_modules/
+.tmp/
+dist/
+coverage/
+*.log
+.DS_Store
+.env*
+*.pem
+*.key
+*.pfx
+*.p12
+
+# OpenTofu: providers/modules downloaded (.terraform.lock.hcl IS versioned)
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+
+.pnpm-store/
+
+# Local mise overrides (personal Migadu credentials, AWS/Cloudflare tokens) — NEVER commit
+mise.local.toml
+**/mise.local.toml
+
+# Agent local state
+.claude/settings.local.json
+.claude/*.lock
+
+# Mise state & TypeScript incremental cache
+.mise/
+*.tsbuildinfo
+
+# Cloudflare Wrangler & Vite
+.wrangler/
+.dev.vars
+worker-configuration.d.ts

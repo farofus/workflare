@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+#MISE description="Format TypeScript/JSON/CSS (oxfmt) and shell scripts (shfmt)"
+
+set -euo pipefail
+
+oxfmt .
+
+files=()
+while IFS= read -r f; do
+  if [[ -f "$f" ]]; then files+=("$f"); fi
+done < <(fd --type f --hidden --exclude node_modules --exclude .git --exclude .terraform --exclude dist --exclude .wrangler --exclude .tmp .)
+
+if [[ ${#files[@]} -gt 0 ]]; then
+  shell_files=()
+  while IFS= read -r sf; do
+    [[ -n "$sf" ]] && shell_files+=("$sf")
+  done < <(printf '%s\n' "${files[@]}" | xargs shfmt -f)
+
+  if [[ ${#shell_files[@]} -gt 0 ]]; then
+    shfmt -i 2 -w "${shell_files[@]}"
+  fi
+fi

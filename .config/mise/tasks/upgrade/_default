@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="Upgrade mise toolchain and minor/patch JS dependencies"
+
+set -euo pipefail
+
+mise run upgrade:tools
+mise run upgrade:deps

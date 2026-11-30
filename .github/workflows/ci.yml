@@ -1,0 +1,37 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v5
+      - uses: jdx/mise-action@v3
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check (format, lint, shell, workflows, secrets, types)
+        run: mise run check
+
+      - name: Tests (vitest)
+        run: mise run test
+
+      - name: Build Worker & SPA bundle
+        run: mise run build
+
+      - name: Validate OpenTofu stacks
+        run: mise run //sysadmin:tofu:validate

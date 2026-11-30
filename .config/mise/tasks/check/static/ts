@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Run oxlint strict static analysis"
+
+set -euo pipefail
+
+oxlint --deny-warnings .

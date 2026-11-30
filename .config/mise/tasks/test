@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Run unit and integration tests (vitest)"
+set -euo pipefail
+
+vitest run "$@"

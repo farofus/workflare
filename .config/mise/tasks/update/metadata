@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+#MISE description="Sync VERSION into package.json and regenerate workflare-config.schema.json"
+
+set -euo pipefail
+
+VERSION=$(tr -d '[:space:]' <VERSION)
+sd '"version": "[^"]*"' "\"version\": \"${VERSION}\"" package.json
+
+if [[ -x node_modules/.bin/tsx ]]; then
+  pnpm exec tsx .config/scripts/generate-schema.ts
+fi

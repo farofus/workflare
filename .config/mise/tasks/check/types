@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Verify TypeScript types across client, worker, scripts, and tests"
+
+set -euo pipefail
+
+tsc --noEmit

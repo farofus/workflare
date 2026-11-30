@@ -1,0 +1,3 @@
+# Gitignored files automatically copied into new git worktrees (Claude Code / T3 Code).
+mise.local.toml
+.claude/settings.local.json

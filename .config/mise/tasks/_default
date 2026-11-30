@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Default task: prepare"
+
+set -euo pipefail
+
+mise run prepare

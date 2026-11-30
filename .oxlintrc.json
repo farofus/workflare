@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["unicorn", "typescript", "oxc", "import", "promise", "vitest", "react"],
+  "env": {
+    "node": true,
+    "browser": true,
+    "es2024": true
+  },
+  "globals": {},
+  "settings": {},
+  "ignorePatterns": [".git/", "**/*.d.ts", "**/*.generated.ts", "**/*.js", "**/*.cjs", "**/*.md", "**/dist/", "**/.wrangler/", "**/.tmp/", "**/node_modules/"],
+  "rules": {
+    "no-console": "error",
+    "@typescript-eslint/no-explicit-any": "error",
+    "@typescript-eslint/no-unused-vars": "error",
+    "@typescript-eslint/no-redundant-type-constituents": "off",
+    "@typescript-eslint/no-base-to-string": "off",
+    "@typescript-eslint/no-floating-promises": "off",
+    "@typescript-eslint/restrict-template-expressions": "off",
+    "eqeqeq": "warn",
+    "import/no-cycle": "error",
+    "react/self-closing-comp": [
+      "error",
+      {
+        "html": false
+      }
+    ],
+    "react/react-in-jsx-scope": "off",
+    "react/immutability": "off"
+  }
+}

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#MISE description="Run shellcheck on all bash tasks and hooks"
+
+set -euo pipefail
+
+rg --files-with-matches --hidden -0 '^#!/usr/bin/env bash' \
+  -g '*.sh' -g '.config/mise/tasks/**' -g '**/.config/mise/tasks/**' -g '.config/bin/**' -g '.lefthook/**' \
+  -g '!**/node_modules/**' -g '!**/.tmp/**' |
+  xargs -0 shellcheck

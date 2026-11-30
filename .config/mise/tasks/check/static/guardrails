@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+#MISE description="Verify Codex execpolicy denies destructive commands in any argument position"
+
+set -euo pipefail
+
+if ! command -v codex >/dev/null 2>&1; then
+  echo "ℹ️  codex CLI not installed — skipping execpolicy check"
+  exit 0
+fi
+
+assert_execpolicy_not_allowed() {
+  if codex execpolicy check --rules .codex/rules/default.rules "$@" 2>/dev/null | jq -e '.decision == "allow"' >/dev/null; then
+    echo "execpolicy allowed protected command: $*" >&2
+    return 1
+  fi
+}
+
+assert_execpolicy_not_allowed git push origin main --force
+assert_execpolicy_not_allowed git push origin main --force-with-lease
+assert_execpolicy_not_allowed git commit -m test --no-verify
+assert_execpolicy_not_allowed git commit -m test --no-gpg-sign
+assert_execpolicy_not_allowed git clean -fd
+assert_execpolicy_not_allowed tofu -chdir=sysadmin apply

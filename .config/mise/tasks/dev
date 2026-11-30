@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Start full local environment via Tilt (Stalwart Docker + seed + Workflare app)"
+set -euo pipefail
+
+exec tilt up "$@"
