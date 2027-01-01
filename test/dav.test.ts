@@ -11,7 +11,7 @@ describe('CardDAV, CalDAV & WebDAV protocols', () => {
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <d:multistatus xmlns:d="DAV:" xmlns:x1="http://apple.com/ns/ical/" xmlns:cs="http://calendarserver.org/ns/" xmlns:cal="urn:ietf:params:xml:ns:caldav" xmlns:card="urn:ietf:params:xml:ns:carddav">
   <d:response>
-    <d:href>/calendars/ola@belevve.com.br/calendar/</d:href>
+    <d:href>/calendars/hello@example.com/calendar/</d:href>
     <d:propstat>
       <d:prop>
         <d:displayname>Clínica &amp; Agenda</d:displayname>
@@ -23,7 +23,7 @@ describe('CardDAV, CalDAV & WebDAV protocols', () => {
     </d:propstat>
   </d:response>
   <d:response>
-    <d:href>/calendars/ola@belevve.com.br/inbox/</d:href>
+    <d:href>/calendars/hello@example.com/inbox/</d:href>
     <d:propstat>
       <d:prop>
         <d:resourcetype><d:collection/><cal:schedule-inbox/></d:resourcetype>
@@ -36,7 +36,7 @@ describe('CardDAV, CalDAV & WebDAV protocols', () => {
     </d:propstat>
   </d:response>
   <d:response>
-    <d:href>/addressbooks/ola@belevve.com.br/addressbook/</d:href>
+    <d:href>/addressbooks/hello@example.com/addressbook/</d:href>
     <d:propstat>
       <d:prop>
         <d:displayname>Contatos</d:displayname>
@@ -63,17 +63,17 @@ describe('CardDAV, CalDAV & WebDAV protocols', () => {
 
   it('round-trips vCard 3.0 contacts with UTF-8, multiple emails/phones, and unfolded lines', () => {
     const raw = serializeVCard({
-      accountEmail: 'ola@belevve.com.br',
+      accountEmail: 'hello@example.com',
       uid: 'contact-123',
-      fullName: 'Dra. Mariana Conceição',
-      organization: 'Belevve Clínica',
+      fullName: 'Dra. Ana Conceição',
+      organization: 'Clínica Exemplo',
       title: 'Dermatologia',
       emails: [
-        {type: 'work', value: 'mariana@belevve.com.br'},
-        {type: 'home', value: 'mariana.pessoal@gmail.com'},
+        {type: 'work', value: 'ana@example.com'},
+        {type: 'home', value: 'ana.pessoal@example.org'},
       ],
       phones: [{type: 'cell', value: '+55 21 99888-7766'}],
-      notes: 'Atendimento na Barra Olímpica;\nSegundas e quartas.',
+      notes: 'Atendimento no Centro;\nSegundas e quartas.',
     })
 
     const parsed = parseVCard(raw)
@@ -81,12 +81,12 @@ describe('CardDAV, CalDAV & WebDAV protocols', () => {
       throw new Error('Expected parsed vCard')
     }
     expect(parsed.uid).toBe('contact-123')
-    expect(parsed.fullName).toBe('Dra. Mariana Conceição')
-    expect(parsed.organization).toBe('Belevve Clínica')
+    expect(parsed.fullName).toBe('Dra. Ana Conceição')
+    expect(parsed.organization).toBe('Clínica Exemplo')
     expect(parsed.title).toBe('Dermatologia')
-    expect(parsed.emails.map(e => e.value)).toEqual(['mariana@belevve.com.br', 'mariana.pessoal@gmail.com'])
+    expect(parsed.emails.map(e => e.value)).toEqual(['ana@example.com', 'ana.pessoal@example.org'])
     expect(parsed.phones[0]?.value).toBe('+55 21 99888-7766')
-    expect(parsed.notes).toBe('Atendimento na Barra Olímpica;\nSegundas e quartas.')
+    expect(parsed.notes).toBe('Atendimento no Centro;\nSegundas e quartas.')
   })
 
   it('round-trips iCalendar VEVENTs (timed and all-day) and expands RRULE occurrences', () => {
@@ -94,16 +94,16 @@ describe('CardDAV, CalDAV & WebDAV protocols', () => {
     const endMs = Date.UTC(2026, 11, 1, 14, 0, 0)
 
     const ics = serializeICalendarEvent({
-      accountEmail: 'ola@belevve.com.br',
+      accountEmail: 'hello@example.com',
       uid: 'evt-weekly-1',
       summary: 'Reunião Clínica',
       description: 'Revisão semanal da agenda',
-      location: 'Barra Olímpica',
+      location: 'Sala Azul',
       startsAt: startMs,
       endsAt: endMs,
       allDay: false,
       rrule: 'FREQ=WEEKLY;COUNT=3',
-      attendees: ['peleteiro.me@gmail.com'],
+      attendees: ['guest@example.org'],
     })
 
     const parsedList = parseICalendarEvents(ics)
@@ -111,19 +111,19 @@ describe('CardDAV, CalDAV & WebDAV protocols', () => {
     const evt = parsedList[0]!
     expect(evt.uid).toBe('evt-weekly-1')
     expect(evt.summary).toBe('Reunião Clínica')
-    expect(evt.location).toBe('Barra Olímpica')
+    expect(evt.location).toBe('Sala Azul')
     expect(evt.startsAt).toBe(startMs)
     expect(evt.endsAt).toBe(endMs)
     expect(evt.rrule).toBe('FREQ=WEEKLY;COUNT=3')
-    expect(evt.attendees).toEqual(['peleteiro.me@gmail.com'])
+    expect(evt.attendees).toEqual(['guest@example.org'])
 
     const item: CalendarEventItem = {
       ...evt,
-      accountEmail: 'ola@belevve.com.br',
-      accountName: 'Belevve',
+      accountEmail: 'hello@example.com',
+      accountName: 'Example',
       accountColor: '#e06d53',
-      href: '/calendars/ola@belevve.com.br/calendar/evt-weekly-1.ics',
-      calendarUrl: '/calendars/ola@belevve.com.br/calendar/',
+      href: '/calendars/hello@example.com/calendar/evt-weekly-1.ics',
+      calendarUrl: '/calendars/hello@example.com/calendar/',
       updatedAt: Date.now(),
     }
 

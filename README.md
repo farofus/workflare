@@ -80,3 +80,7 @@ mise run //sysadmin:tofu:plan prod
 ```
 
 See [`SPEC.md`](./SPEC.md) for the full technical architecture and [`ROADMAP.md`](./ROADMAP.md) for Phase 2 (CardDAV Contacts) and Phase 3 (CalDAV Calendar) milestones.
+
+## License
+
+[MIT](./LICENSE)

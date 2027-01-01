@@ -1,6 +1,6 @@
 # Agent Guide — workflare
 
-Single source of truth for AI agents working in this repository (modeled on `biblebox`). Read `SPEC.md` for domain and protocol architecture, and `ROADMAP.md` for phased delivery milestones.
+Single source of truth for AI agents working in this repository. Read `SPEC.md` for domain and protocol architecture, and `ROADMAP.md` for phased delivery milestones.
 
 `workflare` is a **Cloudflare-native, multi-user personal & team workspace (Email via IMAPS/SMTPS, Contacts via CardDAV, and Calendar via CalDAV)** built for standard open-protocol providers — with **Migadu** as the primary target. Authentication is enforced at the edge via **Cloudflare Zero Trust (Access)**, and accounts, server presets, aliases, and the **N:N user-to-account access matrix** are configured declaratively via a single Worker secret (`WORKFLARE_CONFIG`) provisioned by **OpenTofu**.
 

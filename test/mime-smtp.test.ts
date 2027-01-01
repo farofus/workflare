@@ -9,7 +9,7 @@ import {dotStuffMime, sendSmtpMail} from '@/worker/protocols/smtp'
 describe('MIME builder & SMTP client', () => {
   it('builds valid RFC 5322 multipart messages with UTF-8 headers and attachments', async () => {
     const built = buildMimeMessage({
-      from: {email: 'jose@domain.com', displayName: 'José Peleteiro'},
+      from: {email: 'jose@domain.com', displayName: 'José Silva'},
       to: ['alice@domain.com'],
       cc: ['team@domain.com'],
       subject: 'Relatório de Configuração — Workflare',
@@ -29,7 +29,7 @@ describe('MIME builder & SMTP client', () => {
     expect(built.messageId).toMatch(/^<.+@domain\.com>$/)
     const parsed = await PostalMime.parse(built.raw)
     expect(parsed.subject).toBe('Relatório de Configuração — Workflare')
-    expect(parsed.from?.name).toBe('José Peleteiro')
+    expect(parsed.from?.name).toBe('José Silva')
     expect(parsed.from?.address).toBe('jose@domain.com')
     expect(parsed.text).toContain('Segue em anexo.')
     expect(parsed.html).toContain('<strong>Alice</strong>')

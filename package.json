@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": false,
   "description": "Multi-user IMAP, SMTP, CardDAV & CalDAV workspace on Cloudflare Workers + Zero Trust",
+  "license": "MIT",
   "bin": {
     "workflare": "./dist/cli/index.js"
   },

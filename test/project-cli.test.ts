@@ -36,15 +36,15 @@ describe('Workflare npm project manifest & CLI helpers', () => {
     const project = unwrapOk(
       parseWorkflareProject(
         JSON.stringify({
-          name: 'belevve-webmail',
+          name: 'acme-webmail',
           accountId: '${CF_ACC_ID}',
-          customDomain: 'mail.belevve.com.br',
+          customDomain: 'mail.example.com',
         }),
         {CF_ACC_ID: 'acc-123'},
       ),
     )
 
-    expect(project.name).toBe('belevve-webmail')
+    expect(project.name).toBe('acme-webmail')
     expect(project.accountId).toBe('acc-123')
     expect(project.workersDev).toBe(false)
 
@@ -54,7 +54,7 @@ describe('Workflare npm project manifest & CLI helpers', () => {
     })
 
     expect(wranglerCfg).toMatchObject({
-      name: 'belevve-webmail',
+      name: 'acme-webmail',
       account_id: 'acc-123',
       main: '/pkg/dist/workflare/index.js',
       no_bundle: true,
