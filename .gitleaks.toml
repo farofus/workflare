@@ -1,5 +1,9 @@
 title = "Workflare Gitleaks config"
 
+# Without this the file replaces the built-in rules and gitleaks scans with none.
+[extend]
+useDefault = true
+
 [allowlist]
 description = "Safe development paths and lockfile hashes"
 

@@ -5,15 +5,15 @@ import type {MessageSummary} from '@/shared/types'
 
 function makeMsg(overrides: Partial<MessageSummary> & {uid: number}): MessageSummary {
   return {
-    accountEmail: 'hello@domain.com',
+    accountEmail: 'hello@example.com',
     accountColor: '#3b82f6',
     accountName: 'Support',
     folder: 'INBOX',
-    messageId: `<m${overrides.uid}@domain.com>`,
+    messageId: `<m${overrides.uid}@example.com>`,
     threadId: 'thread-1',
     subject: 'DNS setup question',
-    from: {name: 'Bob', address: 'bob@client.com'},
-    to: [{address: 'hello@domain.com'}],
+    from: {name: 'Bob', address: 'bob@example.net'},
+    to: [{address: 'hello@example.com'}],
     cc: [],
     date: 1_700_000_000_000 + overrides.uid * 1000,
     snippet: 'Sample snippet',
@@ -39,13 +39,13 @@ describe('Thread grouping, Smart Inbox buckets & search operators', () => {
 
   it('collapses messages sharing a threadId and buckets into Smart Inbox sections', () => {
     const messages: MessageSummary[] = [
-      makeMsg({uid: 1, threadId: 't-support', seen: true, from: {name: 'Bob', address: 'bob@client.com'}}),
+      makeMsg({uid: 1, threadId: 't-support', seen: true, from: {name: 'Bob', address: 'bob@example.net'}}),
       makeMsg({
         uid: 2,
         threadId: 't-support',
         seen: false,
-        from: {name: 'Alice', address: 'alice@domain.com'},
-        sentByUser: 'alice@gmail.com',
+        from: {name: 'Alice', address: 'alice@example.com'},
+        sentByUser: 'alice@example.org',
       }),
       makeMsg({uid: 3, threadId: 't-pinned', seen: true, flagged: true, subject: 'Q4 Contract'}),
       makeMsg({uid: 4, threadId: 't-seen', seen: true, subject: 'Newsletter'}),
@@ -58,7 +58,7 @@ describe('Thread grouping, Smart Inbox buckets & search operators', () => {
     expect(support?.messages).toHaveLength(2)
     expect(support?.unreadCount).toBe(1)
     expect(support?.participants).toHaveLength(2)
-    expect(support?.sentByUsers).toEqual(['alice@gmail.com'])
+    expect(support?.sentByUsers).toEqual(['alice@example.org'])
 
     const buckets = bucketSmartInbox(threads)
     expect(buckets.pinned).toHaveLength(1)

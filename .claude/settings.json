@@ -5,6 +5,11 @@
     "deny": [
       "Bash(rm -rf /)",
       "Bash(rm -rf .git)",
+      "Bash(rm -rf ~:*)",
+      "Bash(rm -rf $HOME:*)",
+      "Bash(sudo:*)",
+      "Bash(chmod -R 777:*)",
+      "Bash(chown -R:*)",
       "Bash(docker system prune:*)",
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
@@ -26,6 +31,15 @@
       "Bash(terraform -chdir=* apply:*)",
       "Bash(terraform destroy:*)",
       "Bash(terraform -chdir=* destroy:*)"
+    ],
+    "ask": [
+      "Bash(cf deploy:*)",
+      "Bash(pnpm exec cf deploy:*)",
+      "Bash(cf workers versions create:*)",
+      "Bash(cf workers delete:*)",
+      "Bash(mise run deploy:*)",
+      "Bash(mr deploy:*)",
+      "Bash(pnpm publish:*)"
     ],
     "additionalDirectories": []
   },

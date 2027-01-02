@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-import {spawnSync} from 'node:child_process'
 import fs from 'node:fs'
 import fsp from 'node:fs/promises'
-import {createRequire} from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
 import {parseArgs} from 'node:util'
 
+import {hasPackagedBuildOutput, loadProjectWorkerConfig, resolvePackagedPaths, runCf, servePreview, writeProjectBuildOutput} from '@/cli/build-output'
+import {resolveSecretsBundle} from '@/cli/secrets'
 import {parseWorkflareConfig} from '@/shared/config'
-import {buildRuntimeWranglerConfig, interpolateEnvVars, parseWorkflareProject, type WorkflareProject} from '@/shared/project'
+import {parseWorkflareProject, type WorkflareProject} from '@/shared/project'
 import {err, ok, type Result} from '@/shared/result'
 
 function writeOut(line: string): void {
@@ -17,54 +17,6 @@ function writeOut(line: string): void {
 
 function writeErr(line: string): void {
   process.stderr.write(`${line}\n`)
-}
-
-function resolvePackageRoot(): string {
-  return path.resolve(import.meta.dirname, '../..')
-}
-
-function resolvePackagedPaths(): {packageRoot: string; workerMainPath: string; clientAssetsDir: string; version: string} {
-  const packageRoot = resolvePackageRoot()
-  const pkgJsonRaw = fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8')
-  const pkgJson = JSON.parse(pkgJsonRaw) as {version?: string}
-  return {
-    packageRoot,
-    workerMainPath: path.join(packageRoot, 'dist/workflare/index.js'),
-    clientAssetsDir: path.join(packageRoot, 'dist/client'),
-    version: pkgJson.version ?? '0.1.0',
-  }
-}
-
-function resolveWranglerBin(): string {
-  const req = createRequire(import.meta.url)
-  let dir = path.dirname(req.resolve('wrangler'))
-  while (dir !== path.dirname(dir)) {
-    const pkgPath = path.join(dir, 'package.json')
-    if (fs.existsSync(pkgPath)) {
-      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as {name?: string; bin?: Record<string, string>}
-      if (pkg.name === 'wrangler' && pkg.bin?.['wrangler']) {
-        return path.resolve(dir, pkg.bin['wrangler'])
-      }
-    }
-    dir = path.dirname(dir)
-  }
-  throw new Error('Unable to locate wrangler CLI binary')
-}
-
-function runWrangler(args: string[], cwd: string): number {
-  const wranglerBin = resolveWranglerBin()
-  const result = spawnSync(process.execPath, [wranglerBin, ...args], {
-    cwd,
-    stdio: 'inherit',
-    env: process.env,
-  })
-  return result.status ?? 1
-}
-
-interface ResolvedSecretsBundle {
-  WORKFLARE_CONFIG: string
-  CF_ACCESS_TEAM_DOMAIN?: string
-  CF_ACCESS_AUD?: string
 }
 
 async function loadProjectFromDisk(projectFilePath: string): Promise<Result<{project: WorkflareProject; projectDir: string}>> {
@@ -78,91 +30,6 @@ async function loadProjectFromDisk(projectFilePath: string): Promise<Result<{pro
     return parsed
   }
   return ok({project: parsed.data, projectDir: path.dirname(absPath)})
-}
-
-async function resolveSecretsBundle(
-  project: WorkflareProject,
-  projectDir: string,
-  secretsFileFlag?: string,
-): Promise<Result<ResolvedSecretsBundle | undefined>> {
-  if (secretsFileFlag) {
-    const absSecretsPath = path.resolve(secretsFileFlag)
-    if (!fs.existsSync(absSecretsPath)) {
-      return err('NOT_FOUND', `Secrets file not found: ${absSecretsPath}`)
-    }
-    const rawText = await fsp.readFile(absSecretsPath, 'utf8')
-    const interpolated = interpolateEnvVars(rawText)
-    if (!interpolated.ok) return interpolated
-
-    let parsedObj: unknown
-    try {
-      parsedObj = JSON.parse(interpolated.data)
-    } catch (cause) {
-      return err('CONFIG_ERROR', 'Secrets file is not valid JSON', {
-        reason: cause instanceof Error ? cause.message : String(cause),
-      })
-    }
-
-    if (parsedObj === null || typeof parsedObj !== 'object' || Array.isArray(parsedObj)) {
-      return err('CONFIG_ERROR', 'Secrets file must be a JSON object')
-    }
-
-    const record = parsedObj as Record<string, unknown>
-    const rawWorkflareCfg =
-      record['WORKFLARE_CONFIG'] !== undefined
-        ? typeof record['WORKFLARE_CONFIG'] === 'string'
-          ? record['WORKFLARE_CONFIG']
-          : JSON.stringify(record['WORKFLARE_CONFIG'])
-        : 'servers' in record && 'accounts' in record && 'users' in record
-          ? JSON.stringify(record)
-          : undefined
-
-    if (!rawWorkflareCfg) {
-      return err('CONFIG_ERROR', 'Secrets file must contain WORKFLARE_CONFIG (or servers/accounts/users keys)')
-    }
-
-    const validCfg = parseWorkflareConfig(rawWorkflareCfg)
-    if (!validCfg.ok) return validCfg
-
-    const teamDomain =
-      typeof record['CF_ACCESS_TEAM_DOMAIN'] === 'string' && record['CF_ACCESS_TEAM_DOMAIN'].length > 0
-        ? record['CF_ACCESS_TEAM_DOMAIN']
-        : project.access?.teamDomain
-    const aud = typeof record['CF_ACCESS_AUD'] === 'string' && record['CF_ACCESS_AUD'].length > 0 ? record['CF_ACCESS_AUD'] : project.access?.aud
-
-    return ok({
-      WORKFLARE_CONFIG: JSON.stringify(validCfg.data),
-      ...(teamDomain ? {CF_ACCESS_TEAM_DOMAIN: teamDomain} : {}),
-      ...(aud ? {CF_ACCESS_AUD: aud} : {}),
-    })
-  }
-
-  let rawConfigJson: string | undefined
-  if (project.configFile) {
-    const cfgPath = path.resolve(projectDir, project.configFile)
-    if (!fs.existsSync(cfgPath)) {
-      return err('NOT_FOUND', `configFile not found: ${cfgPath}`)
-    }
-    const rawText = await fsp.readFile(cfgPath, 'utf8')
-    const interpolated = interpolateEnvVars(rawText)
-    if (!interpolated.ok) return interpolated
-    rawConfigJson = interpolated.data
-  } else {
-    rawConfigJson = process.env['WORKFLARE_CONFIG']
-  }
-
-  if (!rawConfigJson) {
-    return ok(undefined)
-  }
-
-  const validCfg = parseWorkflareConfig(rawConfigJson)
-  if (!validCfg.ok) return validCfg
-
-  return ok({
-    WORKFLARE_CONFIG: JSON.stringify(validCfg.data),
-    ...(project.access?.teamDomain ? {CF_ACCESS_TEAM_DOMAIN: project.access.teamDomain} : {}),
-    ...(project.access?.aud ? {CF_ACCESS_AUD: project.access.aud} : {}),
-  })
 }
 
 async function cmdInit(dirArg: string | undefined, nameArg: string | undefined, force: boolean): Promise<number> {
@@ -223,7 +90,7 @@ async function cmdInit(dirArg: string | undefined, nameArg: string | undefined, 
 
 async function cmdCheck(projectFlag: string, secretsFileFlag?: string): Promise<number> {
   const packaged = resolvePackagedPaths()
-  if (!fs.existsSync(packaged.workerMainPath) || !fs.existsSync(path.join(packaged.clientAssetsDir, 'index.html'))) {
+  if (!hasPackagedBuildOutput(packaged)) {
     writeErr(`✖ Packaged Workflare build artifacts missing under ${packaged.packageRoot}/dist`)
     return 1
   }
@@ -259,19 +126,23 @@ async function cmdCheck(projectFlag: string, secretsFileFlag?: string): Promise<
   return 0
 }
 
-async function cmdPrintWranglerConfig(projectFlag: string): Promise<number> {
+async function cmdPrintConfig(projectFlag: string): Promise<number> {
   const packaged = resolvePackagedPaths()
   const loaded = await loadProjectFromDisk(projectFlag)
   if (!loaded.ok) {
     writeErr(`✖ ${loaded.error.message}`)
     return 1
   }
-  const wranglerConfig = buildRuntimeWranglerConfig(loaded.data.project, packaged)
-  writeOut(JSON.stringify(wranglerConfig, undefined, 2))
+  const workerConfig = await loadProjectWorkerConfig(loaded.data.project, packaged)
+  if (!workerConfig.ok) {
+    writeErr(`✖ ${workerConfig.error.message}`)
+    return 1
+  }
+  writeOut(JSON.stringify(workerConfig.data, undefined, 2))
   return 0
 }
 
-async function cmdDeploy(projectFlag: string, secretsFileFlag: string | undefined, noSecrets: boolean, dryRun: boolean): Promise<number> {
+async function cmdDeploy(projectFlag: string, secretsFileFlag: string | undefined, noSecrets: boolean, dryRun: boolean, force: boolean): Promise<number> {
   const packaged = resolvePackagedPaths()
   const loaded = await loadProjectFromDisk(projectFlag)
   if (!loaded.ok) {
@@ -292,25 +163,29 @@ async function cmdDeploy(projectFlag: string, secretsFileFlag: string | undefine
   await fsp.chmod(tmpDir, 0o700)
 
   try {
-    const wranglerCfgPath = path.join(tmpDir, 'wrangler.json')
-    const wranglerCfg = buildRuntimeWranglerConfig(project, packaged)
-    await fsp.writeFile(wranglerCfgPath, `${JSON.stringify(wranglerCfg, undefined, 2)}\n`, {mode: 0o600})
-
-    const deployArgs = ['deploy', '--config', wranglerCfgPath, ...(dryRun ? ['--dry-run'] : [])]
-    writeOut(`==> Deploying Workflare v${packaged.version} to Worker "${project.name}"${dryRun ? ' (dry-run)' : ''}...`)
-    const deployStatus = runWrangler(deployArgs, projectDir)
-    if (deployStatus !== 0) {
-      return deployStatus
+    const written = await writeProjectBuildOutput(tmpDir, project, packaged)
+    if (!written.ok) {
+      writeErr(`✖ ${written.error.message}`)
+      return 1
     }
 
-    if (!dryRun && !noSecrets && secretsRes.data) {
+    // Secrets travel with the Worker version, so the new code never runs
+    // without them. A dry run validates the file and uploads nothing.
+    const deployArgs = ['deploy', '--prebuilt', ...(dryRun ? ['--dry-run'] : []), ...(force ? ['--force'] : [])]
+    if (secretsRes.data) {
       const secretsJsonPath = path.join(tmpDir, 'secrets.json')
       await fsp.writeFile(secretsJsonPath, JSON.stringify(secretsRes.data), {mode: 0o600})
-      writeOut(`==> Synchronizing secrets to Worker "${project.name}"...`)
-      const secretStatus = runWrangler(['secret', 'bulk', secretsJsonPath, '--config', wranglerCfgPath], projectDir)
-      if (secretStatus !== 0) {
-        return secretStatus
-      }
+      deployArgs.push('--secrets-file', secretsJsonPath)
+    }
+
+    writeOut(
+      `==> Deploying Workflare v${packaged.version} to Worker "${project.name}"${secretsRes.data ? ' with secrets' : ''}${dryRun ? ' (dry-run)' : ''}...`,
+    )
+    // The manifest decides the account: cf refuses to deploy when
+    // CLOUDFLARE_ACCOUNT_ID names a different one.
+    const deployStatus = runCf(deployArgs, tmpDir, project.accountId ? {CLOUDFLARE_ACCOUNT_ID: project.accountId} : {})
+    if (deployStatus !== 0) {
+      return deployStatus
     }
 
     writeOut(`✓ Workflare "${project.name}" ${dryRun ? 'dry-run validated' : 'deployed'} successfully`)
@@ -328,6 +203,12 @@ async function cmdDev(projectFlag: string, secretsFileFlag: string | undefined, 
     return 1
   }
 
+  const portNumber = Number(port)
+  if (!Number.isInteger(portNumber) || portNumber < 1 || portNumber > 65535) {
+    writeErr(`✖ Invalid --port: ${port}`)
+    return 1
+  }
+
   const {project, projectDir} = loaded.data
   const secretsRes = await resolveSecretsBundle(project, projectDir, secretsFileFlag)
   if (!secretsRes.ok) {
@@ -337,20 +218,28 @@ async function cmdDev(projectFlag: string, secretsFileFlag: string | undefined, 
 
   const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'workflare-dev-'))
   await fsp.chmod(tmpDir, 0o700)
+  // The dev server can end the process on a signal before `finally` runs.
+  process.once('exit', () => fs.rmSync(tmpDir, {recursive: true, force: true}))
 
   try {
-    const wranglerCfgPath = path.join(tmpDir, 'wrangler.json')
-    const wranglerCfg = buildRuntimeWranglerConfig(project, packaged)
-    await fsp.writeFile(wranglerCfgPath, `${JSON.stringify(wranglerCfg, undefined, 2)}\n`, {mode: 0o600})
-
+    // The local runtime reads declared secrets from the process environment,
+    // so the configuration never touches the disk.
+    const localEnv: Record<string, string> = {}
     if (secretsRes.data) {
       const cfgRes = parseWorkflareConfig(secretsRes.data.WORKFLARE_CONFIG)
-      const fallbackUser = devUser ?? (cfgRes.ok ? Object.keys(cfgRes.data.users)[0] : undefined) ?? 'dev@localhost'
-      const devVarsLines = ['ENVIRONMENT=development', `DEV_ACCESS_EMAIL=${fallbackUser}`, `WORKFLARE_CONFIG=${secretsRes.data.WORKFLARE_CONFIG}`]
-      await fsp.writeFile(path.join(tmpDir, '.dev.vars'), `${devVarsLines.join('\n')}\n`, {mode: 0o600})
+      localEnv['ENVIRONMENT'] = 'development'
+      localEnv['DEV_ACCESS_EMAIL'] = devUser ?? (cfgRes.ok ? Object.keys(cfgRes.data.users)[0] : undefined) ?? 'dev@localhost'
+      localEnv['WORKFLARE_CONFIG'] = secretsRes.data.WORKFLARE_CONFIG
     }
 
-    return runWrangler(['dev', '--config', wranglerCfgPath, '--port', port], tmpDir)
+    const written = await writeProjectBuildOutput(tmpDir, project, packaged, Object.keys(localEnv))
+    if (!written.ok) {
+      writeErr(`✖ ${written.error.message}`)
+      return 1
+    }
+
+    Object.assign(process.env, localEnv)
+    return await servePreview(tmpDir, portNumber)
   } finally {
     await fsp.rm(tmpDir, {recursive: true, force: true})
   }
@@ -365,20 +254,21 @@ Usage:
 Commands:
   init                    Scaffold workflare.json and workflare.config.json
   check                   Validate workflare.json, packaged bundle, and WORKFLARE_CONFIG
-  deploy                  Deploy pre-built Worker + SPA + AccountDO via Wrangler
-  dev                     Run local Wrangler dev server from pre-built bundle
-  print-wrangler-config   Output generated Wrangler JSON configuration
+  deploy                  Deploy pre-built Worker + SPA + AccountDO via the Cloudflare CLI (cf)
+  dev                     Run the pre-built bundle in the local Workers runtime
+  print-config            Output the generated Worker configuration (JSON)
 
 Options:
   -p, --project <path>       Path to workflare.json (default: ./workflare.json)
   -s, --secrets-file <path>  JSON file containing WORKFLARE_CONFIG (+ optional CF_ACCESS_*)
       --no-secrets           Deploy code/assets only without uploading Worker secrets
-      --dry-run              Validate Wrangler deployment bundle without publishing
+      --dry-run              Validate the deployment bundle without publishing
+      --force                Overwrite files on 'init'; on 'deploy', upload despite
+                             conflicting remote Worker changes (non-interactive runs)
       --dir <dir>            Target directory for 'init' (default: .)
       --name <name>          Worker service name for 'init' (default: workflare)
       --port <port>          Local dev port for 'dev' (default: 3120)
       --dev-user <email>     Simulated Zero Trust user email for 'dev'
-      --force                Overwrite existing files on 'init'
   -v, --version              Print version
   -h, --help                 Print help`)
 }
@@ -421,11 +311,15 @@ async function main(): Promise<void> {
     case 'check':
       exitCode = await cmdCheck(values.project, values['secrets-file'])
       break
+    case 'print-config':
+      exitCode = await cmdPrintConfig(values.project)
+      break
     case 'print-wrangler-config':
-      exitCode = await cmdPrintWranglerConfig(values.project)
+      writeErr("⚠ 'print-wrangler-config' is deprecated: Workflare deploys with the Cloudflare CLI (cf). Use 'print-config'.")
+      exitCode = await cmdPrintConfig(values.project)
       break
     case 'deploy':
-      exitCode = await cmdDeploy(values.project, values['secrets-file'], values['no-secrets'], values['dry-run'])
+      exitCode = await cmdDeploy(values.project, values['secrets-file'], values['no-secrets'], values['dry-run'], values.force)
       break
     case 'dev':
       exitCode = await cmdDev(values.project, values['secrets-file'], values.port, values['dev-user'])

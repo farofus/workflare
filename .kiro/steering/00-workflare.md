@@ -18,7 +18,7 @@ All versioned rules in `.agents/rules/` are always active:
 
 ## Critical Reminders
 
-- **Language**: Write code, UI, comments, docs, and commits in **English**; reply to the user in **Brazilian Portuguese** unless they write in another language.
+- **Language**: Write code, UI, comments, docs, and commits in **English**.
 - **Task runner**: ALWAYS `mise run <task>` (or `mr <task>`). NEVER `npm`/`pnpm run` for tasks. Manage packages via `pnpm`, never `npm`/`npx`.
 - **Git**: NEVER commit or push unless explicitly asked by the user.
 - **Destructive commands**: Never run `tofu apply/destroy`, `rm -rf`, `docker system prune`, force-push, or `--no-verify` without explicit chat approval.

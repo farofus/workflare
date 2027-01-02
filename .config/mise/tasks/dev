@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="Start the local environment through Tilt (Stalwart + seed + Vite/Worker); extra args go to 'tilt up'"
+
+set -euo pipefail
+
+# Tilt owns the dev processes (Tiltfile + docker-compose.yml). This task is
+# only the entry point: nothing is started outside Tilt.
+exec tilt up "$@"

@@ -10,4 +10,4 @@ fi
 mise run check
 mise run test
 mise run build
-wrangler deploy
+cf deploy --prebuilt

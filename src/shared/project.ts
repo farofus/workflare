@@ -80,51 +80,90 @@ export function parseWorkflareProject(rawJson: string, env: Record<string, strin
   return ok(validated.data)
 }
 
-export interface RuntimeWranglerPaths {
-  workerMainPath: string
-  clientAssetsDir: string
+const WorkerOutputConfigSchema = z.looseObject({
+  name: z.string().min(1),
+  env: z.record(z.string(), z.looseObject({type: z.string()})).default({}),
+})
+
+/** A Worker config from a Build Output tree (`worker.config.json`), in the `cloudflare.config.ts` shape. */
+export type WorkerOutputConfig = z.output<typeof WorkerOutputConfigSchema>
+
+export function parseWorkerOutputConfig(rawJson: string): Result<WorkerOutputConfig> {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(rawJson)
+  } catch (cause) {
+    return err('CONFIG_ERROR', 'Packaged Worker config is not valid JSON', {
+      reason: cause instanceof Error ? cause.message : String(cause),
+    })
+  }
+
+  const validated = WorkerOutputConfigSchema.safeParse(parsed)
+  if (!validated.success) {
+    return err('CONFIG_ERROR', 'Packaged Worker config failed validation', {
+      issues: validated.error.issues.map(i => ({path: i.path.join('.'), message: i.message})),
+    })
+  }
+  return ok(validated.data)
 }
 
-export function buildRuntimeWranglerConfig(project: WorkflareProject, paths: RuntimeWranglerPaths): Record<string, unknown> {
-  const routes = project.routes?.map(r => ({
-    pattern: r.pattern,
-    ...(r.customDomain !== undefined ? {custom_domain: r.customDomain} : {}),
-    ...(r.zoneName !== undefined ? {zone_name: r.zoneName} : {}),
-  }))
+/**
+ * Applies a `workflare.json` manifest to the Worker config that the Workflare
+ * build produced. The build owns the bundle, bindings, and Durable Object
+ * exports; the manifest owns the name, routing, and account-level switches.
+ */
+export function buildWorkerOutputConfig(project: WorkflareProject, packaged: WorkerOutputConfig): WorkerOutputConfig {
+  const {domains: _packagedDomains, triggers: _packagedTriggers, ...base} = packaged
+  const routes = project.routes ?? []
+  const domains = routes.filter(r => r.customDomain === true).map(r => r.pattern)
+  const triggers = routes
+    .filter(r => r.customDomain !== true)
+    .map(r => ({type: 'fetch', pattern: r.pattern, ...(r.zoneName !== undefined ? {zone: r.zoneName} : {})}))
+
+  // Durable Object bindings name the Worker that exports the class, so the
+  // ones that point at the packaged Worker must follow the rename.
+  const env = Object.fromEntries(
+    Object.entries(packaged.env).map(([key, binding]) => [
+      key,
+      binding.type === 'durable-object' && binding['worker'] === packaged.name ? {...binding, worker: project.name} : binding,
+    ]),
+  )
 
   return {
+    ...base,
     name: project.name,
-    ...(project.accountId ? {account_id: project.accountId} : {}),
-    main: paths.workerMainPath,
-    no_bundle: true,
-    compatibility_date: project.compatibilityDate,
-    compatibility_flags: ['nodejs_compat'],
-    workers_dev: project.workersDev,
-    preview_urls: project.previewUrls,
-    upload_source_maps: true,
-    observability: {
-      enabled: project.observability,
-    },
-    ...(routes && routes.length > 0 ? {routes} : {}),
-    assets: {
-      binding: 'ASSETS',
-      directory: paths.clientAssetsDir,
-      not_found_handling: 'single-page-application',
-      run_worker_first: ['/api/*', '/ws/*', '/health'],
-    },
-    durable_objects: {
-      bindings: [
-        {
-          name: 'ACCOUNT_DO',
-          class_name: 'AccountDO',
-        },
-      ],
-    },
-    migrations: [
-      {
-        tag: 'v1',
-        new_sqlite_classes: ['AccountDO'],
-      },
-    ],
+    compatibilityDate: project.compatibilityDate,
+    workersDev: project.workersDev,
+    previewUrls: project.previewUrls,
+    observability: {enabled: project.observability},
+    ...(domains.length > 0 ? {domains} : {}),
+    ...(triggers.length > 0 ? {triggers} : {}),
+    env,
+  }
+}
+
+/**
+ * Declares secrets on a Worker config for local runs. The local Workers
+ * runtime only hands a value to a declared binding, and takes it from the
+ * process environment. Never use this for a deploy: a declared secret is
+ * required there.
+ */
+export function declareLocalSecrets(config: WorkerOutputConfig, names: readonly string[]): WorkerOutputConfig {
+  return {
+    ...config,
+    env: {...config.env, ...Object.fromEntries(names.map(name => [name, {type: 'secret'}]))},
+  }
+}
+
+/**
+ * Builds the root `config.json` of a Build Output tree for a `workflare.json`
+ * manifest. Account settings come from the manifest only, never from the build.
+ */
+export function buildRootOutputConfig(project: WorkflareProject, packagedRoot: Record<string, unknown>, producerVersion: string): Record<string, unknown> {
+  const {settings: _packagedSettings, ...base} = packagedRoot
+  return {
+    ...base,
+    producer: {name: 'workflare', version: producerVersion},
+    ...(project.accountId ? {settings: {accountId: project.accountId}} : {}),
   }
 }

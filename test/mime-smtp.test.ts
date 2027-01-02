@@ -9,14 +9,14 @@ import {dotStuffMime, sendSmtpMail} from '@/worker/protocols/smtp'
 describe('MIME builder & SMTP client', () => {
   it('builds valid RFC 5322 multipart messages with UTF-8 headers and attachments', async () => {
     const built = buildMimeMessage({
-      from: {email: 'jose@domain.com', displayName: 'José Silva'},
-      to: ['alice@domain.com'],
-      cc: ['team@domain.com'],
+      from: {email: 'jose@example.com', displayName: 'José Silva'},
+      to: ['alice@example.com'],
+      cc: ['team@example.com'],
       subject: 'Relatório de Configuração — Workflare',
       textBody: 'Olá Alice,\nSegue em anexo.',
       htmlBody: '<p>Olá <strong>Alice</strong>, segue em anexo.</p>',
-      inReplyTo: '<parent-1@domain.com>',
-      references: ['<root-1@domain.com>', '<parent-1@domain.com>'],
+      inReplyTo: '<parent-1@example.com>',
+      references: ['<root-1@example.com>', '<parent-1@example.com>'],
       attachments: [
         {
           filename: 'notas.txt',
@@ -26,11 +26,11 @@ describe('MIME builder & SMTP client', () => {
       ],
     })
 
-    expect(built.messageId).toMatch(/^<.+@domain\.com>$/)
+    expect(built.messageId).toMatch(/^<.+@example\.com>$/)
     const parsed = await PostalMime.parse(built.raw)
     expect(parsed.subject).toBe('Relatório de Configuração — Workflare')
     expect(parsed.from?.name).toBe('José Silva')
-    expect(parsed.from?.address).toBe('jose@domain.com')
+    expect(parsed.from?.address).toBe('jose@example.com')
     expect(parsed.text).toContain('Segue em anexo.')
     expect(parsed.html).toContain('<strong>Alice</strong>')
     expect(parsed.attachments).toHaveLength(1)

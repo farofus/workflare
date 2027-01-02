@@ -22,9 +22,11 @@
   },
   "ignorePatterns": [
     "**/*.toml",
+    "**/*.toml.example",
     "node_modules",
     ".pnpm-store",
     "dist",
+    ".cloudflare",
     ".wrangler",
     "coverage",
     ".cache",
@@ -44,8 +46,8 @@
     "*.md",
     "**/*.md",
     "docs/",
-    "worker-configuration.d.ts",
     "workflare-config.schema.json",
+    "workflare-project.schema.json",
     "*.generated.ts"
   ]
 }

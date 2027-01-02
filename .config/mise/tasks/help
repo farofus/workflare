@@ -10,9 +10,10 @@ esac
 cat <<'EOF'
 Workflare — primary workflows
 
-Local Development (Tilt — never mise dev tasks)
-  tilt up                                  Start full local stack (Stalwart + seed + Vite/Worker on :3120)
-  tilt up workflare                        Start Vite/Worker only (e.g. against mise.local.toml Migadu)
+Local Development (Tilt owns every dev process; `mise run dev` = `tilt up`)
+  mise run dev                             Start full local stack (Stalwart + seed + Vite/Worker on :3120)
+  mise run dev workflare                   Start Vite/Worker only (e.g. against mise.local.toml Migadu)
+  tilt down                                Stop the stack and remove the Stalwart container
 
 Environment
   mise run prepare                         Converge deps, hooks, Worker types, and JSON schemas
@@ -29,8 +30,8 @@ Maintenance
   mise run upgrade                         Upgrade mise toolchain + minor/patch JS deps
   mise run upgrade:major                   Interactive major JS dependency upgrade
   mise run update:metadata                 Sync VERSION + regenerate JSON schemas
+  mise run clean                           Remove build output and empty .tmp/
 
-Infrastructure (sysadmin)
-  mise run //sysadmin:tofu:validate        Validate OpenTofu HCL offline
-  mise run //sysadmin:tofu:plan prod       Read-only OpenTofu plan (agents NEVER run tofu apply)
+Infrastructure module (tofu/)
+  mise run check:static:tofu               Validate the OpenTofu module offline (part of check)
 EOF

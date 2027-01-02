@@ -2,6 +2,6 @@
 #MISE description="Clean build artifacts and temporary directories"
 set -euo pipefail
 
-rm -rf dist .wrangler
+rm -rf dist .cloudflare .wrangler
 mkdir -p .tmp
 find .tmp -mindepth 1 -delete

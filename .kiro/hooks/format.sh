@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Kiro PostFileSave hook: formats + lints ONLY the saved file (oxfmt + oxlint --fix).
+# Hooks run in a non-interactive shell without mise activated, so every tool
+# goes through `mise exec --`.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -7,7 +9,7 @@ cd "$ROOT"
 
 payload="$(cat || true)"
 file="$(
-  printf '%s' "$payload" | jq -r '
+  printf '%s' "$payload" | mise exec -- jq -r '
     .tool_input.path // .tool_input.file_path //
     .filePath // .path // .file // (.files[0] // empty)
   ' 2>/dev/null || true
@@ -23,7 +25,7 @@ esac
 
 case "$file" in
 *.js | *.ts | *.cjs | *.mjs | *.jsx | *.tsx)
-  if ! out=$("$ROOT/node_modules/.bin/oxlint" --deny-warnings --fix "$file" 2>&1); then
+  if ! out=$(mise exec -- "$ROOT/node_modules/.bin/oxlint" --deny-warnings --fix "$file" 2>&1); then
     if [[ "$out" == *"No files found to lint"* ]]; then
       exit 0
     fi

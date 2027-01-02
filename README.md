@@ -34,7 +34,11 @@ pnpm exec workflare check
 pnpm exec workflare deploy
 ```
 
-For local development in a consumer repository, orchestrate `workflare dev` directly from your `Tiltfile`:
+`workflare deploy` publishes the pre-built Worker with the [Cloudflare CLI (`cf`)](https://developers.cloudflare.com/cf/), which is installed with the package (Node.js 22.19 or later). It authenticates with the `CLOUDFLARE_API_TOKEN` environment variable, or with the profile created by `pnpm exec cf auth login`. Secrets are uploaded together with the new Worker version; `--dry-run` validates the bundle and the secrets file without sending any request, and `--force` uploads from a non-interactive run (CI) even when the Worker was changed remotely.
+
+The Cloudflare Access application, the custom domain and the Worker secrets of an installation are declared with the OpenTofu module in [`tofu/`](./tofu/README.md), called from your own infrastructure repository.
+
+For local development in a consumer repository, orchestrate `workflare dev` directly from your `Tiltfile`. It serves the same pre-built bundle in the local Workers runtime:
 
 ```python
 local_resource(
@@ -58,25 +62,25 @@ mise run prepare
 mise run doctor
 
 # 3. Launch local Stalwart (IMAP/SMTP/DAV) + seed sample threads + start Workflare on http://localhost:3120
-tilt up
+mise run dev        # runs `tilt up`; stop everything with `tilt down`
 ```
 
 To test locally against **real Migadu mailboxes** without Docker:
 1. Copy examples from `mise.local.toml.example` into `mise.local.toml` and fill in your Migadu credentials.
-2. Run `tilt up workflare` and open `http://localhost:3120`.
+2. Run `mise run dev workflare` and open `http://localhost:3120`.
 
 ## One-Shot `mise` Tasks (`mr` = `mise run`)
 
 ```bash
 mise run help                     # Overview of workflows (or `mise run help --all`)
+mise run dev                      # Local stack through Tilt (Stalwart + seed + Vite/Worker)
 mise run lint                     # Format + autofix lint + typecheck (oxfmt, shfmt, oxlint, tsc)
 mise run check                    # Full CI check: format, static, types, secrets, vuln
 mise run test                     # Run Vitest test suite
 mise run build                    # Build SPA + Worker bundle + npm CLI/config exports
 mise run pack                     # Pack npm release tarball into .tmp/
 mise run upgrade                  # Upgrade mise toolchain + minor/patch JS dependencies
-mise run //sysadmin:tofu:validate # Validate OpenTofu stack in sysadmin/tofu/workspace
-mise run //sysadmin:tofu:plan prod
+mise run check:static:tofu        # Validate the OpenTofu module in tofu/ (part of check)
 ```
 
 See [`SPEC.md`](./SPEC.md) for the full technical architecture and [`ROADMAP.md`](./ROADMAP.md) for Phase 2 (CardDAV Contacts) and Phase 3 (CalDAV Calendar) milestones.

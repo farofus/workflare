@@ -2,5 +2,6 @@
 #MISE description="Build client SPA, Cloudflare Worker bundle, and npm CLI/config exports"
 set -euo pipefail
 
-vite build
+rm -rf dist
+cf build
 pnpm exec tsx .config/scripts/build-package.ts

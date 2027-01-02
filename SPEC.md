@@ -8,7 +8,7 @@ Unlike self-hosted mail servers or Cloudflare Email Routing silos that lock data
 - **Migadu remains the system of record**: Apple Mail, Thunderbird, iOS Calendar/Contacts, and DAVx5 continue working natively alongside Workflare.
 - **Zero application-owned auth database**: Human authentication is delegated entirely to **Cloudflare Zero Trust (Access)** at the edge.
 - **100% Declarative Config-as-Secret**: Servers, accounts, passwords, sender identities, and the **N:N user ↔ account access matrix** live in a single JSON secret (`WORKFLARE_CONFIG`) assembled and pushed by **OpenTofu**.
-- **Physical Per-Account Isolation & Connection Pooling**: Each account (`alice@domain.com`, `hello@domain.com`) runs inside its own SQLite-backed Durable Object (`AccountDO`), serializing IMAP commands, reusing warm TLS sockets, and broadcasting real-time state updates over WebSockets to all connected teammates.
+- **Physical Per-Account Isolation & Connection Pooling**: Each account (`alice@example.com`, `hello@example.com`) runs inside its own SQLite-backed Durable Object (`AccountDO`), serializing IMAP commands, reusing warm TLS sockets, and broadcasting real-time state updates over WebSockets to all connected teammates.
 
 ---
 
@@ -18,8 +18,8 @@ Unlike self-hosted mail servers or Cloudflare Email Routing silos that lock data
 flowchart LR
   User["User Browser (React 19 + TanStack Router/Query)"] -->|"HTTPS (Hono RPC) / WSS"| Access["Cloudflare Access (Zero Trust)"]
   Access -->|"Cf-Access-Jwt-Assertion"| Worker["Workflare Worker (Hono + JWT + N:N ACL)"]
-  Worker -->|"Account RPC / WS"| DO1["AccountDO (alice@domain.com + SQLite/FTS5)"]
-  Worker -->|"Account RPC / WS"| DO2["AccountDO (hello@domain.com + SQLite/FTS5)"]
+  Worker -->|"Account RPC / WS"| DO1["AccountDO (alice@example.com + SQLite/FTS5)"]
+  Worker -->|"Account RPC / WS"| DO2["AccountDO (hello@example.com + SQLite/FTS5)"]
   DO1 <-->|"IMAPS :993 / SMTPS :465"| MigaduMail["imap/smtp.migadu.com"]
   DO2 <-->|"IMAPS :993 / SMTPS :465"| MigaduMail
   DO1 <-->|"HTTPS :443 WebDAV"| MigaduDAV["cdav.migadu.com (CardDAV / CalDAV)"]
@@ -43,7 +43,7 @@ flowchart LR
 | `member` | ✅ | ✅ | ✅ | ❌ |
 | `admin` | ✅ | ✅ | ✅ | ✅ |
 
-When sending an email from a shared account (e.g. `hello@domain.com`), the `AccountDO` records `sent_by_user` (the Zero Trust human email) in its local SQLite metadata so teammates can see *who* replied without leaking internal identities in external SMTP headers (unless configured in the sender's display name).
+When sending an email from a shared account (e.g. `hello@example.com`), the `AccountDO` records `sent_by_user` (the Zero Trust human email) in its local SQLite metadata so teammates can see *who* replied without leaking internal identities in external SMTP headers (unless configured in the sender's display name).
 
 ---
 
@@ -59,7 +59,7 @@ Each `AccountDO` instance (`env.ACCOUNT_DO.idFromName(accountEmail)`) owns an is
 
 ### 4.2 Warm IMAP Connection Pooling (`ImapFlow`)
 - Opening a fresh TLS + IMAP handshake per click adds 400–800ms latency and risks tripping Migadu's connection rate limits.
-- `AccountDO` maintains a single `ImapFlow` instance in memory using `createSocketsTransport(connect)` from `cloudflare:sockets` (or standard TCP in plain local dev), guarded by an async mutex so concurrent requests from multiple users sharing `hello@domain.com` execute sequentially over one connection.
+- `AccountDO` maintains a single `ImapFlow` instance in memory using `createSocketsTransport(connect)` from `cloudflare:sockets` (or standard TCP in plain local dev), guarded by an async mutex so concurrent requests from multiple users sharing `hello@example.com` execute sequentially over one connection.
 - An idle timer cleanly logs out and closes the socket after 45 seconds of inactivity so Durable Object memory can hibernate cleanly.
 
 ### 4.3 Outbound SMTP (`cloudflare:sockets`)

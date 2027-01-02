@@ -1,9 +1,0 @@
-#!/usr/bin/env bash
-#MISE description="Validate OpenTofu syntax and types without remote state or credentials"
-set -euo pipefail
-
-cd tofu/workspace
-tofu init -backend=false -input=false >/dev/null
-tofu validate
-cd ../..
-tofu fmt -check -recursive tofu

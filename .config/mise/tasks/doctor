@@ -16,29 +16,24 @@ fail() {
 
 echo ""
 echo "🧰 Toolchain (mise):"
-for cmd in node pnpm lefthook tofu fd rg sd jq yq xh shellcheck shfmt actionlint gitleaks; do
+for cmd in node pnpm lefthook tilt tofu fd rg sd jq yq xh shellcheck shfmt actionlint gitleaks; do
   if command -v "$cmd" >/dev/null 2>&1; then
     echo "   ✅ $cmd"
   else
     fail "$cmd missing (run 'mise install')"
   fi
 done
-if command -v tilt >/dev/null 2>&1; then
-  echo "   ✅ tilt"
-else
-  echo "   ⚠️  tilt missing — 'mise run dev' requires tilt"
-fi
 
 echo ""
 echo "🤖 Agent Configuration Mirrors:"
-for link in CLAUDE.md GEMINI.md .claude/skills .kiro/skills; do
+for link in CLAUDE.md .claude/skills .kiro/skills; do
   if [[ -L "$link" ]] && [[ -e "$link" ]]; then
     echo "   ✅ $link symlink intact"
   else
     fail "$link symlink broken or missing"
   fi
 done
-for cfg in .claude/settings.json .codex/config.toml .codex/rules/default.rules .antigravity/settings.json .kiro/agents/workflare.json; do
+for cfg in AGENTS.md .claude/settings.json .codex/config.toml .codex/rules/default.rules .antigravity/settings.json .kiro/agents/workflare.json; do
   if [[ -f "$cfg" ]]; then
     echo "   ✅ $cfg"
   else
@@ -49,7 +44,7 @@ done
 echo ""
 echo "📦 Node Dependencies & Generated Types:"
 if [[ -d node_modules ]]; then
-  for bin in oxlint oxfmt vitest tsc vite wrangler; do
+  for bin in oxlint oxfmt vitest tsc vite cf; do
     if [[ -x "node_modules/.bin/$bin" ]]; then
       echo "   ✅ $bin"
     else
@@ -59,10 +54,10 @@ if [[ -d node_modules ]]; then
 else
   fail "node_modules missing — run 'mise run prepare'"
 fi
-if [[ -f worker-configuration.d.ts ]]; then
-  echo "   ✅ worker-configuration.d.ts"
+if [[ -f .cloudflare/types/index.d.ts ]]; then
+  echo "   ✅ .cloudflare/types/index.d.ts"
 else
-  echo "   ⚠️  worker-configuration.d.ts missing — run 'mise run prepare'"
+  echo "   ⚠️  .cloudflare/types/index.d.ts missing — run 'mise run prepare'"
 fi
 if [[ -f workflare-config.schema.json ]]; then
   echo "   ✅ workflare-config.schema.json"

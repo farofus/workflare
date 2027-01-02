@@ -8,7 +8,7 @@ oxfmt .
 files=()
 while IFS= read -r f; do
   if [[ -f "$f" ]]; then files+=("$f"); fi
-done < <(fd --type f --hidden --exclude node_modules --exclude .git --exclude .terraform --exclude dist --exclude .wrangler --exclude .tmp .)
+done < <(fd --type f --hidden --exclude node_modules --exclude .git --exclude .terraform --exclude dist --exclude .cloudflare --exclude .wrangler --exclude .tmp .)
 
 if [[ ${#files[@]} -gt 0 ]]; then
   shell_files=()

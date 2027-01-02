@@ -26,21 +26,21 @@ const SAMPLE_CONFIG = JSON.stringify({
     },
   },
   accounts: {
-    'Alice@Domain.com': {
+    'Alice@Example.com': {
       server: 'migadu',
       password: 'secret-alice-password',
       displayName: 'Alice',
       color: '#e06d53',
-      identities: [{email: 'Hi@Domain.com', displayName: 'Alice Alias'}],
+      identities: [{email: 'Hi@Example.com', displayName: 'Alice Alias'}],
     },
-    'hello@domain.com': {
+    'hello@example.com': {
       server: 'migadu',
       password: 'secret-hello-password',
       displayName: 'Shared Support',
       color: '#3b82f6',
       identities: [],
     },
-    'billing@domain.com': {
+    'billing@example.com': {
       server: 'migadu',
       password: 'secret-billing-password',
       displayName: 'Billing',
@@ -49,13 +49,13 @@ const SAMPLE_CONFIG = JSON.stringify({
     },
   },
   users: {
-    'Alice.Login@Gmail.com': {
-      'alice@domain.com': 'admin',
-      'hello@domain.com': 'member',
-      'billing@domain.com': 'viewer',
+    'Alice.Login@Example.org': {
+      'alice@example.com': 'admin',
+      'hello@example.com': 'member',
+      'billing@example.com': 'viewer',
     },
-    'bob.login@gmail.com': {
-      'hello@domain.com': 'admin',
+    'bob.login@example.org': {
+      'hello@example.com': 'admin',
     },
   },
 })
@@ -63,15 +63,15 @@ const SAMPLE_CONFIG = JSON.stringify({
 describe('WORKFLARE_CONFIG schema & N:N ACL', () => {
   it('normalizes email casing and resolves N:N user accounts with shared flags', () => {
     const config = unwrapOk(parseWorkflareConfig(SAMPLE_CONFIG))
-    const aliceAccounts = resolveUserAccounts(config, 'ALICE.LOGIN@GMAIL.COM')
+    const aliceAccounts = resolveUserAccounts(config, 'ALICE.LOGIN@EXAMPLE.ORG')
     expect(aliceAccounts).toHaveLength(3)
 
-    const personal = aliceAccounts.find(a => a.email === 'alice@domain.com')
+    const personal = aliceAccounts.find(a => a.email === 'alice@example.com')
     expect(personal?.isShared).toBe(false)
     expect(personal?.hasDav).toBe(true)
-    expect(personal?.identities.map(i => i.email)).toEqual(['alice@domain.com', 'hi@domain.com'])
+    expect(personal?.identities.map(i => i.email)).toEqual(['alice@example.com', 'hi@example.com'])
 
-    const shared = aliceAccounts.find(a => a.email === 'hello@domain.com')
+    const shared = aliceAccounts.find(a => a.email === 'hello@example.com')
     expect(shared?.isShared).toBe(true)
     expect(shared?.role).toBe('member')
   })
@@ -79,26 +79,26 @@ describe('WORKFLARE_CONFIG schema & N:N ACL', () => {
   it('enforces cross-account isolation and role capabilities', () => {
     const config = unwrapOk(parseWorkflareConfig(SAMPLE_CONFIG))
 
-    const bobDenied = unwrapErr(resolveAccountAccess(config, 'bob.login@gmail.com', 'alice@domain.com'))
+    const bobDenied = unwrapErr(resolveAccountAccess(config, 'bob.login@example.org', 'alice@example.com'))
     expect(bobDenied.code).toBe('FORBIDDEN')
 
-    const aliceViewer = unwrapOk(resolveAccountAccess(config, 'alice.login@gmail.com', 'billing@domain.com'))
+    const aliceViewer = unwrapOk(resolveAccountAccess(config, 'alice.login@example.org', 'billing@example.com'))
     expect(canMutateMail(aliceViewer.role)).toBe(false)
     expect(canDeletePermanently(aliceViewer.role)).toBe(false)
     expect(resolveSenderIdentity(aliceViewer).ok).toBe(false)
 
-    const alicePersonal = unwrapOk(resolveAccountAccess(config, 'alice.login@gmail.com', 'alice@domain.com'))
+    const alicePersonal = unwrapOk(resolveAccountAccess(config, 'alice.login@example.org', 'alice@example.com'))
     expect(canMutateMail(alicePersonal.role)).toBe(true)
     expect(canDeletePermanently(alicePersonal.role)).toBe(true)
-    expect(resolveSenderIdentity(alicePersonal, 'hi@domain.com').ok).toBe(true)
-    expect(resolveSenderIdentity(alicePersonal, 'spoof@domain.com').ok).toBe(false)
+    expect(resolveSenderIdentity(alicePersonal, 'hi@example.com').ok).toBe(true)
+    expect(resolveSenderIdentity(alicePersonal, 'spoof@example.com').ok).toBe(false)
   })
 
   it('rejects config referencing unknown server or unknown account', () => {
     const broken = JSON.stringify({
       servers: {},
       accounts: {
-        'a@b.com': {server: 'missing', password: 'pw', displayName: 'A'},
+        'a@example.net': {server: 'missing', password: 'pw', displayName: 'A'},
       },
       users: {},
     })

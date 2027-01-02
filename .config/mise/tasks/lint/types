@@ -3,7 +3,7 @@
 
 set -euo pipefail
 
-if [[ ! -f worker-configuration.d.ts ]]; then
-  pnpm exec wrangler types >/dev/null
+if [[ ! -f .cloudflare/types/index.d.ts ]]; then
+  pnpm exec cf workers types --quiet >/dev/null
 fi
 tsc --noEmit

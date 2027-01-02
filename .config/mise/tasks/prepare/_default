@@ -17,12 +17,6 @@ fd --type f --hidden --exclude node_modules --exclude .git \
   --full-path '.config/mise/tasks/' \
   --exec chmod +x {}
 
-if [[ -d sysadmin/.config/mise/tasks ]]; then
-  fd --type f --hidden --exclude node_modules --exclude .git \
-    --full-path 'sysadmin/.config/mise/tasks/' \
-    --exec chmod +x {}
-fi
-
 for script in .config/bin/* .claude/hooks/* .codex/hooks/* .kiro/hooks/*.sh .lefthook/pre-push/* .agents/mcp/*; do
   [[ -f "$script" ]] && chmod +x "$script"
 done
@@ -33,23 +27,22 @@ if [[ -d .git ]]; then
 fi
 
 echo "🌩️  Generating Cloudflare Worker runtime types..."
-mise exec -- pnpm exec wrangler types --strict-vars=false >/dev/null 2>&1 ||
-  echo "⚠️  wrangler types skipped (run 'pnpm install' first if missing)"
+mise exec -- pnpm exec cf workers types --quiet >/dev/null 2>&1 ||
+  echo "⚠️  cf workers types skipped (run 'pnpm install' first if missing)"
 
 if [[ ! -f mise.local.toml ]]; then
-  cp mise.local.toml.example mise.local.toml.sample.tmp
   cat >mise.local.toml <<'EOF'
 [env]
 # Local overrides (gitignored — never committed).
-# Uncomment and fill in to test locally against real Migadu accounts, or keep commented to use local Docker Stalwart.
+# Keep everything commented to use the local Docker Stalwart; see mise.local.toml.example
+# for a WORKFLARE_CONFIG that points at real Migadu accounts.
 
-# DEV_ACCESS_EMAIL = "you@gmail.com"
+# DEV_ACCESS_EMAIL = "you@example.com"
 # CLOUDFLARE_ACCOUNT_ID = "..."
 # CLOUDFLARE_API_TOKEN = "..."
 EOF
-  rm -f mise.local.toml.sample.tmp
   echo "📝 Created mise.local.toml — customize credentials there when needed."
 fi
 
 echo "✅ Environment prepared!"
-echo "💊 Run 'mise run doctor' to inspect tools, ports, and configuration."
+echo "💊 Run 'mise run doctor' to inspect tools, agent mirrors, and configuration."

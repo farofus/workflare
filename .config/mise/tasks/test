@@ -2,4 +2,9 @@
 #MISE description="Run unit and integration tests (vitest)"
 set -euo pipefail
 
+# The CLI tests run against the packaged build (dist/), like a consumer would.
+if [[ ! -f dist/build-output/v1/config.json ]]; then
+  mise run build
+fi
+
 vitest run "$@"

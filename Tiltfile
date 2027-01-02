@@ -1,4 +1,5 @@
-# Workflare local development environment — orchestrated exclusively by Tilt (`tilt up`).
+# Workflare local development environment — orchestrated exclusively by Tilt
+# (`mise run dev` runs `tilt up`; `tilt down` stops it).
 # Starts local Stalwart (IMAP/SMTP/CalDAV/CardDAV), seeds test mailboxes + sample threads,
 # materializes `.dev.vars` from `mise env`, and runs Vite + Worker on WORKFLARE_PORT.
 

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-#MISE description="Run static analysis across TypeScript, shell scripts, CI workflows, and agent guardrails"
+#MISE description="Run static analysis across TypeScript, shell scripts, CI workflows, the OpenTofu module, and agent guardrails"
 
 set -euo pipefail
 
 mise run check:static:ts
 mise run check:static:sh
 mise run check:static:workflows
+mise run check:static:tofu
 mise run check:static:guardrails

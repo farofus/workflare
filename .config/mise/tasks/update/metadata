@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Sync VERSION into package.json and regenerate workflare-config.schema.json"
+#MISE description="Sync VERSION into package.json and regenerate the JSON schemas (workflare-config, workflare-project)"
 
 set -euo pipefail
 

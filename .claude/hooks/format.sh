@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # PostToolUse hook: formats + lints ONLY the edited file (oxfmt + oxlint --fix).
+# Hooks run in a non-interactive shell without mise activated, so every tool
+# goes through `mise exec --`.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 
-file=$(jq -r '.tool_input.file_path // empty')
+file=$(mise exec -- jq -r '.tool_input.file_path // empty')
 [ -n "$file" ] || exit 0
 [ -f "$file" ] || exit 0
 
@@ -17,7 +19,7 @@ esac
 
 case "$file" in
 *.js | *.ts | *.cjs | *.mjs | *.jsx | *.tsx)
-  if ! out=$("$ROOT/node_modules/.bin/oxlint" --deny-warnings --fix "$file" 2>&1); then
+  if ! out=$(mise exec -- "$ROOT/node_modules/.bin/oxlint" --deny-warnings --fix "$file" 2>&1); then
     if [[ "$out" == *"No files found to lint"* ]]; then
       exit 0
     fi

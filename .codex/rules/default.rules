@@ -155,3 +155,69 @@ prefix_rule(
     decision = "forbidden",
     justification = "Infrastructure destroy requires human approval.",
 )
+
+prefix_rule(
+    pattern = ["rm", "-rf", ["~", "$HOME"]],
+    decision = "forbidden",
+    justification = "Blocked destructive command.",
+)
+
+prefix_rule(
+    pattern = ["sudo"],
+    decision = "forbidden",
+    justification = "No privilege escalation from an agent session.",
+)
+
+prefix_rule(
+    pattern = ["chmod", "-R", "777"],
+    decision = "forbidden",
+    justification = "Blocked destructive command.",
+)
+
+prefix_rule(
+    pattern = ["chown", "-R"],
+    decision = "forbidden",
+    justification = "Blocked destructive command.",
+)
+
+prefix_rule(
+    pattern = ["cf", "deploy"],
+    decision = "prompt",
+    justification = "Deploys change the remote Worker; only --dry-run is safe without approval.",
+)
+
+prefix_rule(
+    pattern = ["pnpm", "exec", "cf", "deploy"],
+    decision = "prompt",
+    justification = "Deploys change the remote Worker; only --dry-run is safe without approval.",
+)
+
+prefix_rule(
+    pattern = ["cf", "workers", "versions", "create"],
+    decision = "prompt",
+    justification = "Uploads a new Worker version to Cloudflare.",
+)
+
+prefix_rule(
+    pattern = ["cf", "workers", "delete"],
+    decision = "prompt",
+    justification = "Deletes a remote Worker.",
+)
+
+prefix_rule(
+    pattern = ["mise", "run", "deploy"],
+    decision = "prompt",
+    justification = "Production deploy requires explicit human approval.",
+)
+
+prefix_rule(
+    pattern = ["pnpm", "publish"],
+    decision = "prompt",
+    justification = "Publishing to npm is outward-facing and cannot be undone.",
+)
+
+prefix_rule(
+    pattern = ["mr", "deploy"],
+    decision = "prompt",
+    justification = "Production deploy requires explicit human approval.",
+)

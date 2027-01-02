@@ -1,0 +1,19 @@
+{
+  "using": ["urn:ietf:params:jmap:core", "urn:stalwart:jmap"],
+  "methodCalls": [
+    ["x:Imap/set", {"update": {"singleton": {"allowPlainTextAuth": true}}}, "imap"],
+    ["x:MtaStageAuth/set", {"update": {"singleton": {"saslMechanisms": {"match": {}, "else": "[plain, login]"}}}}, "smtp-auth"],
+    ["x:Authentication/set", {"update": {"singleton": {"minPasswordLength": 1, "minPasswordStrength": "zero"}}}, "passwords"],
+    ["x:SpamSettings/set", {"update": {"singleton": {"enable": false}}}, "spam"],
+    [
+      "x:NetworkListener/set",
+      {
+        "create": {
+          "imap": {"name": "imap", "protocol": "imap", "bind": {"[::]:143": true}, "useTls": false},
+          "submission": {"name": "submission", "protocol": "smtp", "bind": {"[::]:587": true}, "useTls": false}
+        }
+      },
+      "listeners"
+    ]
+  ]
+}

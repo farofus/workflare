@@ -1,23 +1,83 @@
 #!/usr/bin/env bash
-#MISE description="Verify Codex execpolicy denies destructive commands in any argument position"
+#MISE description="Verify the agent guardrails: same protected commands in Claude, Codex, Antigravity, and Kiro"
 
 set -euo pipefail
 
-if ! command -v codex >/dev/null 2>&1; then
-  echo "ℹ️  codex CLI not installed — skipping execpolicy check"
-  exit 0
-fi
+ERRORS=0
 
-assert_execpolicy_not_allowed() {
-  if codex execpolicy check --rules .codex/rules/default.rules "$@" 2>/dev/null | jq -e '.decision == "allow"' >/dev/null; then
-    echo "execpolicy allowed protected command: $*" >&2
-    return 1
-  fi
+# Claude, Antigravity, and Kiro: every protected command appears in a deny or
+# ask list. Prints the guarded patterns of one config, one per line.
+guarded_patterns() {
+  case "$1" in
+  .kiro/*) jq -r '.permissions.rules[] | select(.capability == "shell" and .effect != "allow") | .match[]' "$1" ;;
+  *) jq -r '(.permissions.deny // []) + (.permissions.ask // []) | .[]' "$1" ;;
+  esac
 }
 
-assert_execpolicy_not_allowed git push origin main --force
-assert_execpolicy_not_allowed git push origin main --force-with-lease
-assert_execpolicy_not_allowed git commit -m test --no-verify
-assert_execpolicy_not_allowed git commit -m test --no-gpg-sign
-assert_execpolicy_not_allowed git clean -fd
-assert_execpolicy_not_allowed tofu -chdir=sysadmin apply
+PROTECTED=(
+  'rm -rf /'
+  'rm -rf .git'
+  'docker system prune'
+  'git push --force'
+  'git push -f'
+  '--no-verify'
+  '--no-gpg-sign'
+  'tofu apply'
+  'tofu destroy'
+  'terraform apply'
+  'terraform destroy'
+  'cf deploy'
+  'cf workers versions create'
+  'cf workers delete'
+  'mise run deploy'
+  'pnpm publish'
+)
+
+for config in .claude/settings.json .antigravity/settings.json .kiro/agents/workflare.json; do
+  patterns="$(guarded_patterns "$config")"
+  for needle in "${PROTECTED[@]}"; do
+    if ! grep -qF -- "$needle" <<<"$patterns"; then
+      echo "$config does not guard: $needle" >&2
+      ERRORS=$((ERRORS + 1))
+    fi
+  done
+done
+
+# Codex: execpolicy matches prefixes, so the check runs real command lines,
+# including the flag in a late position.
+if command -v codex >/dev/null 2>&1; then
+  assert_execpolicy_guarded() {
+    if ! codex execpolicy check --rules .codex/rules/default.rules -- "$@" 2>/dev/null |
+      jq -e '.decision == "prompt" or .decision == "forbidden"' >/dev/null; then
+      echo "execpolicy does not guard: $*" >&2
+      ERRORS=$((ERRORS + 1))
+    fi
+  }
+
+  assert_execpolicy_guarded rm -rf /
+  assert_execpolicy_guarded rm -rf .git
+  assert_execpolicy_guarded docker system prune -af
+  assert_execpolicy_guarded git push origin main --force
+  assert_execpolicy_guarded git push origin main --force-with-lease
+  assert_execpolicy_guarded git commit -m test --no-verify
+  assert_execpolicy_guarded git commit -m test --no-gpg-sign
+  assert_execpolicy_guarded git reset --hard
+  assert_execpolicy_guarded git clean -fd
+  assert_execpolicy_guarded tofu apply
+  assert_execpolicy_guarded tofu -chdir=tofu/examples/basic apply
+  assert_execpolicy_guarded tofu destroy
+  assert_execpolicy_guarded terraform apply
+  assert_execpolicy_guarded cf deploy --prebuilt
+  assert_execpolicy_guarded pnpm exec cf deploy
+  assert_execpolicy_guarded cf workers versions create
+  assert_execpolicy_guarded cf workers delete workflare
+  assert_execpolicy_guarded mise run deploy
+  assert_execpolicy_guarded pnpm publish
+else
+  echo "ℹ️  codex CLI not installed — skipping execpolicy check"
+fi
+
+if [[ "$ERRORS" -gt 0 ]]; then
+  echo "❌ $ERRORS guardrail gap(s) found." >&2
+  exit 1
+fi

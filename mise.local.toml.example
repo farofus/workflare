@@ -1,6 +1,11 @@
 # Copy to `mise.local.toml` (gitignored) to test locally against real Migadu accounts!
 [env]
-DEV_ACCESS_EMAIL = 'you@gmail.com'
+DEV_ACCESS_EMAIL = 'you@example.org'
+
+# Only for `mise run deploy` and `workflare deploy`: a Cloudflare API token
+# that can edit Workers ("Workers Scripts Write") in your account.
+# CLOUDFLARE_ACCOUNT_ID = 'your-account-id'
+# CLOUDFLARE_API_TOKEN = 'your-api-token'
 
 WORKFLARE_CONFIG = '''
 {
@@ -12,19 +17,19 @@ WORKFLARE_CONFIG = '''
     }
   },
   "accounts": {
-    "you@yourdomain.com": {
+    "you@example.com": {
       "server": "migadu",
       "password": "replace-with-migadu-mailbox-password",
       "displayName": "Your Name",
       "color": "#e06d53",
       "identities": [
-        { "email": "hi@yourdomain.com", "displayName": "Your Name" }
+        { "email": "hi@example.com", "displayName": "Your Name" }
       ]
     }
   },
   "users": {
-    "you@gmail.com": {
-      "you@yourdomain.com": "admin"
+    "you@example.org": {
+      "you@example.com": "admin"
     }
   }
 }

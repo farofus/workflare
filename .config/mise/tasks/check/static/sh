@@ -3,7 +3,9 @@
 
 set -euo pipefail
 
+# The explicit "." matters: without a path, rg reads stdin when it is a pipe or
+# a socket (CI runners, agent shells) and the task hangs.
 rg --files-with-matches --hidden -0 '^#!/usr/bin/env bash' \
   -g '*.sh' -g '.config/mise/tasks/**' -g '**/.config/mise/tasks/**' -g '.config/bin/**' -g '.lefthook/**' \
-  -g '!**/node_modules/**' -g '!**/.tmp/**' |
+  -g '!**/node_modules/**' -g '!**/.tmp/**' . |
   xargs -0 shellcheck

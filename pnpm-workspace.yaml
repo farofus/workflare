@@ -8,3 +8,9 @@ autoInstallPeers: true
 
 # Minimum release age in minutes (24h) to mitigate supply-chain attacks, mirrored in .ncurc.cjs.
 minimumReleaseAge: 1440
+
+# Security pins for transitive dependencies whose parents have not released a
+# fix yet. Drop each one when the parent catches up.
+overrides:
+  # miniflare and @cloudflare/vite-plugin pin ws 8.23.1; the advisories are fixed in 8.23.4.
+  ws: ^8.23.4

@@ -49,6 +49,13 @@ sysadmin/
 - ⚠️ **NEVER** use a pipe (`| head`, `| grep`) on tofu commands — it hangs
   the state lock. Let the `plan` finish and read the whole diff before
   proposing an apply.
+- **Facts are written as literals.** A value that is a fact and cannot
+  change (a domain, a hostname, an e-mail address) is written out where it is
+  used: `"ops@example.com"`, not `"ops@${local.domain}"`. Tofu code is
+  documentation in itself, and a local that only assembles a constant makes
+  it harder to read. Keep locals for what is computed from a resource or
+  feeds a `for_each`. This is a tofu rule: in application code, named
+  constants are still the norm.
 - Secrets **never hardcoded as literals in the IaC**: see the Secrets
   section below — `[Manual]` vs `[Tofu]` marked at the start of each
   secret's description.

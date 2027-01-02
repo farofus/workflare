@@ -8,13 +8,15 @@ import {createLogger} from '@/shared/logger'
 
 const log = createLogger('build-package')
 
-async function sanitizeWranglerManifest(repoRoot: string): Promise<void> {
-  const wranglerManifestPath = path.join(repoRoot, 'dist/workflare/wrangler.json')
-  const raw = await fs.readFile(wranglerManifestPath, 'utf8')
-  const parsed = JSON.parse(raw) as Record<string, unknown>
-  delete parsed['configPath']
-  delete parsed['userConfigPath']
-  await fs.writeFile(wranglerManifestPath, `${JSON.stringify(parsed, undefined, 2)}\n`, 'utf8')
+/**
+ * Copies the Build Output tree that `cf build` wrote into the npm package, so
+ * the `workflare` CLI can deploy it with `cf deploy --prebuilt`.
+ */
+async function packageBuildOutput(repoRoot: string): Promise<void> {
+  const source = path.join(repoRoot, '.cloudflare/output/v1')
+  const target = path.join(repoRoot, 'dist/build-output/v1')
+  await fs.rm(path.dirname(target), {recursive: true, force: true})
+  await fs.cp(source, target, {recursive: true})
 }
 
 async function buildNodeTarget(repoRoot: string, entryRel: string, outDirRel: string): Promise<void> {
@@ -33,7 +35,7 @@ async function buildNodeTarget(repoRoot: string, entryRel: string, outDirRel: st
       target: 'node22',
       sourcemap: false,
       rolldownOptions: {
-        external: [/^node:/, 'zod', 'wrangler'],
+        external: [/^node:/, 'zod', 'vite', '@cloudflare/vite-plugin'],
         output: {
           entryFileNames: 'index.js',
           format: 'esm',
@@ -86,7 +88,7 @@ async function emitConfigTypes(repoRoot: string): Promise<void> {
 async function main(): Promise<void> {
   const repoRoot = path.resolve(import.meta.dirname, '../..')
 
-  await sanitizeWranglerManifest(repoRoot)
+  await packageBuildOutput(repoRoot)
   await buildNodeTarget(repoRoot, 'src/cli/index.ts', 'dist/cli')
   await buildNodeTarget(repoRoot, 'src/shared/package-exports.ts', 'dist/config')
 
@@ -98,7 +100,7 @@ async function main(): Promise<void> {
   await fs.chmod(cliOutPath, 0o755)
 
   await emitConfigTypes(repoRoot)
-  log.info('Built CLI (dist/cli/index.js) and package exports (dist/config/)')
+  log.info('Built CLI (dist/cli/index.js), package exports (dist/config/), and Build Output (dist/build-output/)')
 }
 
 await main()

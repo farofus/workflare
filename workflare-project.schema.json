@@ -34,7 +34,9 @@
             "minLength": 1
           }
         },
-        "required": ["pattern"],
+        "required": [
+          "pattern"
+        ],
         "additionalProperties": false
       }
     },
@@ -67,7 +69,10 @@
           "minLength": 1
         }
       },
-      "required": ["teamDomain", "aud"],
+      "required": [
+        "teamDomain",
+        "aud"
+      ],
       "additionalProperties": false
     },
     "configFile": {
@@ -75,6 +80,12 @@
       "minLength": 1
     }
   },
-  "required": ["name", "workersDev", "previewUrls", "compatibilityDate", "observability"],
+  "required": [
+    "name",
+    "workersDev",
+    "previewUrls",
+    "compatibilityDate",
+    "observability"
+  ],
   "additionalProperties": false
 }

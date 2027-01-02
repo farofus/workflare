@@ -10,6 +10,3 @@ trigger: always_on
 
 ## Product UI (`en`, `pt`, `es`)
 - All user-facing UI strings MUST go through `src/client/i18n/` (`en.ts`, `pt.ts`, `es.ts`) with full TypeScript parity (`satisfies Translations`) across **English (`en`)**, **Portuguese (`pt`)**, and **Spanish (`es`)**.
-
-## User Conversation
-- Follow global user rules for chat replies (reply in Brazilian Portuguese unless the user writes in another language).

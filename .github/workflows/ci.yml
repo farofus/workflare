@@ -32,6 +32,3 @@ jobs:
 
       - name: Build Worker & SPA bundle
         run: mise run build
-
-      - name: Validate OpenTofu stacks
-        run: mise run //sysadmin:tofu:validate

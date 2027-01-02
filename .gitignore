@@ -30,7 +30,11 @@ mise.local.toml
 .mise/
 *.tsbuildinfo
 
-# Cloudflare Wrangler & Vite
+# Cloudflare CLI (cf) & Vite: Build Output, generated types, local state
+.cloudflare/
+# Legacy Wrangler state; Miniflare still falls back to .wrangler/cache without node_modules
 .wrangler/
 .dev.vars
-worker-configuration.d.ts
+
+# The module ships no lockfile: each installation pins its own providers.
+tofu/examples/**/.terraform.lock.hcl

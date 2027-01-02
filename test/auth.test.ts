@@ -28,15 +28,15 @@ const TEST_CONFIG_RAW = JSON.stringify({
     },
   },
   accounts: {
-    'alice@domain.com': {
+    'alice@example.com': {
       server: 'migadu',
       password: 'pw',
       displayName: 'Alice',
     },
   },
   users: {
-    'alice@gmail.com': {
-      'alice@domain.com': 'admin',
+    'alice@example.org': {
+      'alice@example.com': 'admin',
     },
   },
 })
@@ -72,7 +72,7 @@ describe('Zero Trust authentication & dev-bypass lockdown', () => {
       return new Response('not found', {status: 404})
     })
 
-    const jwt = await new SignJWT({email: 'Alice@Gmail.com'})
+    const jwt = await new SignJWT({email: 'Alice@Example.org'})
       .setProtectedHeader({alg: 'RS256', kid: 'test-kid-1'})
       .setIssuer('https://acme.cloudflareaccess.com')
       .setAudience('test-aud-123')
@@ -84,7 +84,7 @@ describe('Zero Trust authentication & dev-bypass lockdown', () => {
       ENVIRONMENT: 'production',
       CF_ACCESS_TEAM_DOMAIN: 'acme.cloudflareaccess.com',
       CF_ACCESS_AUD: 'test-aud-123',
-      DEV_ACCESS_EMAIL: 'attacker@gmail.com',
+      DEV_ACCESS_EMAIL: 'attacker@example.org',
     })
 
     const req = new Request('https://mail.acme.com/api/session', {
@@ -92,7 +92,7 @@ describe('Zero Trust authentication & dev-bypass lockdown', () => {
     })
 
     const principal = unwrapOk(await authenticateRequest(req, env, config))
-    expect(principal.email).toBe('alice@gmail.com')
+    expect(principal.email).toBe('alice@example.org')
     expect(principal.mode).toBe('cloudflare-access')
   })
 
@@ -103,11 +103,11 @@ describe('Zero Trust authentication & dev-bypass lockdown', () => {
       ENVIRONMENT: 'development',
       CF_ACCESS_TEAM_DOMAIN: 'acme.cloudflareaccess.com',
       CF_ACCESS_AUD: 'prod-aud',
-      DEV_ACCESS_EMAIL: 'alice@gmail.com',
+      DEV_ACCESS_EMAIL: 'alice@example.org',
     })
 
     const req = new Request('http://localhost:3120/api/session', {
-      headers: {'x-dev-user': 'alice@gmail.com'},
+      headers: {'x-dev-user': 'alice@example.org'},
     })
 
     const error = unwrapErr(await authenticateRequest(req, env, config))
@@ -119,11 +119,11 @@ describe('Zero Trust authentication & dev-bypass lockdown', () => {
 
     const env = makeDummyEnv({
       ENVIRONMENT: 'development',
-      DEV_ACCESS_EMAIL: 'alice@gmail.com',
+      DEV_ACCESS_EMAIL: 'alice@example.org',
     })
 
     const principal = unwrapOk(await authenticateRequest(new Request('http://localhost:3120/api/session'), env, config))
     expect(principal.mode).toBe('dev-bypass')
-    expect(principal.email).toBe('alice@gmail.com')
+    expect(principal.email).toBe('alice@example.org')
   })
 })

@@ -4,7 +4,7 @@
 
 - [x] **Repository & Guardrails**: Personal standard (`AGENTS.md`, `.agents/`, `mise` file-based tasks, `oxlint` + `oxfmt`, `lefthook`, `gitleaks`, CI workflow).
 - [x] **Declarative Configuration (`WORKFLARE_CONFIG`)**: Zod schema (`servers`, `accounts`, `identities`, N:N `users` roles) + generated `workflare-config.schema.json`.
-- [x] **Infrastructure (`sysadmin/tofu/workspace`)**: OpenTofu stack for Cloudflare Zero Trust Access Application + auto-synced User Policy, Worker Custom Domain, write-only secrets (`cloudflareext`), and optional `metio/migadu` mailbox/identity provisioning.
+- [x] **Infrastructure (`tofu/`)**: OpenTofu module for one installation: Cloudflare Zero Trust Access application + user policy synced with the access matrix, Worker custom domain, and the Worker secrets as an output for `workflare deploy --secrets-file`. Mailboxes come from whatever stack creates them.
 - [x] **Local Testbed**: Docker Compose + Tilt running local **Stalwart** server with automated seed (`alice@`, `bob@`, shared `hello@`, read-only `billing@`, sample threads).
 - [x] **Zero Trust Auth & N:N ACL**: `Cf-Access-Jwt-Assertion` RS256 JWKS verification + safe local dev switcher + per-account role enforcement (`admin` | `member` | `viewer`).
 - [x] **`AccountDO` Mail Engine**: SQLite storage + FTS5 full-text search, warm-pooled `ImapFlow` client over `cloudflare:sockets`, `postal-mime` body/attachment parser, RFC 5322 MIME builder + SMTPS/Submission client, `sent_by_user` shared-inbox attribution, and live WebSocket updates.

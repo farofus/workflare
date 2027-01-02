@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+#MISE description="Validate the OpenTofu installation module (tofu/) offline: format, syntax and types, no credentials"
+
+set -euo pipefail
+
+tofu fmt -check -recursive tofu
+
+# The module has no provider configuration of its own: it is validated through
+# the example that calls it.
+cd tofu/examples/basic
+tofu init -backend=false -input=false >/dev/null
+tofu validate

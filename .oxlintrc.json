@@ -8,7 +8,19 @@
   },
   "globals": {},
   "settings": {},
-  "ignorePatterns": [".git/", "**/*.d.ts", "**/*.generated.ts", "**/*.js", "**/*.cjs", "**/*.md", "**/dist/", "**/.wrangler/", "**/.tmp/", "**/node_modules/"],
+  "ignorePatterns": [
+    ".git/",
+    "**/*.d.ts",
+    "**/*.generated.ts",
+    "**/*.js",
+    "**/*.cjs",
+    "**/*.md",
+    "**/dist/",
+    "**/.cloudflare/",
+    "**/.wrangler/",
+    "**/.tmp/",
+    "**/node_modules/"
+  ],
   "rules": {
     "no-console": "error",
     "@typescript-eslint/no-explicit-any": "error",
